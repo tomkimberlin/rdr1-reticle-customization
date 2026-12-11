@@ -22,4 +22,4 @@ PYTHONPATH="$deps/packages" python3 setup.py "$APPS" "$HOME/Downloads/RedHook.v0
 )
 ```
 
-Continue with [step 4](../INSTALL.md). To check or uninstall later, set `APPS` again in your current shell.
+Continue with [step 4](../INSTALL.md). The [status check](../INSTALL.md#check-the-installation) and [uninstall command](../INSTALL.md#uninstall) work in a fresh terminal from the extracted release folder.

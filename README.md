@@ -26,7 +26,7 @@ This release targets the Steam PC edition, **app 2668510, build 16471194**. Star
 
 On SteamOS without pip, use the [Python 3.14 instructions](docs/steamos.md) for the dependency step. If your Steam launch options are empty, set this game’s launch option to `WINEDLLOVERRIDES="winmm=n,b" %command%`. Keep any previous options so you can restore them.
 
-To remove the mod, close the game and launcher. From the extracted release folder, run `python3 installer.py uninstall "$APPS"` with `APPS` set to your steamapps folder, then restore the previous launch option. Your choices stay in `ReticleSettings/settings.ini` in the game folder. The installer leaves saves alone.
+Use the [status check](INSTALL.md#check-the-installation) on GitHub. Copying the entire “Check or remove” block from the v1.0.0 ZIP uninstalls the mod. To [remove the mod](INSTALL.md#uninstall), run the separate uninstall command and restore your previous launch options. Your choices stay in `ReticleSettings/settings.ini` in the game folder. The installer leaves saves alone.
 
 ## Compatibility
 
