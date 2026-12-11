@@ -1,14 +1,14 @@
-# RDR1 Reticle Sliders
+# Red Dead Redemption 1 Reticle Customization
 
-The aiming dot in Red Dead Redemption can be hard to pick out from the couch at 4K. Open **Pause → Options → Display** and turn up **Reticle Size**. For a little more room to see what’s behind the dot, turn down **Reticle Opacity**.
+Make the aiming dot easier to see, or soften it so it covers less of your target. Open **Pause → Options → Display** and adjust **Reticle Size** and **Reticle Opacity** with the game’s own sliders.
 
-[Download v1.0.0](https://github.com/tomkimberlin/rdr1-reticle-sliders/releases/download/v1.0.0/rdr1-reticle-sliders-v1.0.0.zip) · [Install on Linux](INSTALL.md) · [Build from source](BUILD.md)
+[Download v1.0.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.0.0/rdr1-reticle-sliders-v1.0.0.zip) · [Install on Linux](INSTALL.md) · [Build from source](BUILD.md)
 
 ![The two native sliders between Help Text Scale and Show Map](docs/display.png)
 
-## A good starting point for 4K
+## How big should the dot be?
 
-Try **150% size and 100% opacity**. That’s the middle of the size bar and the far right of the opacity bar. These crops show the same spot at 3840 × 2160 with both dots at full opacity.
+If you often lose sight of the dot, try **150% size and 100% opacity**. That’s the middle of the size bar and the far right of the opacity bar. These crops show the same spot at 3840 × 2160 with both dots at full opacity.
 
 | Stock · 100% | Enlarged · 150% |
 | --- | --- |
@@ -30,6 +30,6 @@ To remove the mod, close the game and launcher. From the extracted release folde
 
 ## Compatibility
 
-Tested in English story mode on a Steam Machine running SteamOS 3.10.1 and Proton 11.0-3 at 3840 × 2160 and 1920 × 1080. The installer checks the build and file hashes. Other builds, other mods that replace these files, Windows, Steam Deck and Undead Nightmare are outside the tested configuration.
+Tested in English story mode on a Steam Machine running SteamOS 3.10.1 and Proton 11.0-3 at 1080p (1920 × 1080) and 4K (3840 × 2160). The installer checks the build and file hashes. Other builds, other mods that replace these files, Windows, Steam Deck and Undead Nightmare are outside the tested configuration.
 
 [Credits and terms of use](NOTICE.md) · [Test notes](docs/testing.md)

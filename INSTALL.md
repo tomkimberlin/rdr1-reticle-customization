@@ -2,7 +2,7 @@
 
 For the single-player Steam edition of Red Dead Redemption, app 2668510, build 16471194. Close the game and Rockstar Games Launcher before installation or removal. Start with an unmodified copy. Keep a separate backup of your saves and any custom launch options.
 
-1. Extract the [rdr1-reticle-sliders-v1.0.0.zip release](https://github.com/tomkimberlin/rdr1-reticle-sliders/releases/tag/v1.0.0). The GitHub source archives require [compiling the plug-in](BUILD.md) first.
+1. Download and extract [rdr1-reticle-sliders-v1.0.0.zip](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.0.0). The v1.0.0 ZIP retains the original filename. The GitHub source archives require [compiling the plug-in](BUILD.md) first.
 2. Download [RedHook.v0.8.zip](https://github.com/K3rhos/RedHookSDK/releases/download/v0.8/RedHook.v0.8.zip) to Downloads. Leave it zipped. Get the [Magic RDR source](https://github.com/Foxxyyy/Magic-RDR/archive/bc2b939b5f53de81450391fe834d2e35f97a982a.zip) and extract the directory as `~/Downloads/Magic-RDR`. It should contain `Magic_RDR/Application/AppGlobals.cs`. The builder reads archive-format data from this copy. It does not launch the editor.
 3. Open a terminal in the extracted release directory. Use Python 3.11 or newer with pip and venv. Set `APPS` to the actual steamapps folder containing appmanifest_2668510.acf. Use the real path on other drives.
 
