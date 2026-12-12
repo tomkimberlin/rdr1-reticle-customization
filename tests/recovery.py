@@ -2,6 +2,7 @@
 
 import fcntl
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -27,12 +28,6 @@ def synthetic():
     for k in m.NATIVE:
         if m.STOCK[k]:
             m.STOCK[k] = sha("stock" + k)
-        if m.PREVIOUS[k] == m.NATIVE[k]:
-            m.PREVIOUS[k] = sha("native" + k)
-        elif k == "ReticleSettings.red":
-            m.PREVIOUS[k] = sha("legacy")
-        else:
-            m.PREVIOUS[k] = m.STOCK[k]
         m.NATIVE[k] = sha("native" + k)
 
 
@@ -51,6 +46,15 @@ if len(sys.argv) > 2:
         if count == index:
             os._exit(88)
 
+    if index == 0:
+        copy = m.copy_verified
+
+        def interrupt(src, dst, *rest):
+            copy(src, dst, *rest)
+            if dst.name.startswith("pending-"):
+                os._exit(88)
+
+        m.copy_verified = interrupt
     m.change = crash
     m.operate(act, apps, apps.parent / "stage" if act == "install" else None)
     raise AssertionError("Missing interruption")
@@ -69,7 +73,8 @@ def make(p, b):
     p.write_bytes(b)
 
 
-for label, before in m.ORIGINS.items():
+before = m.STOCK
+for with_preferences in (False, True):
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp).resolve()
         apps = base / "steamapps"
@@ -84,26 +89,26 @@ for label, before in m.ORIGINS.items():
             nc = blob("native" + k)
             make(stage / k, nc)
             if h:
-                make(
-                    game / k,
-                    nc
-                    if h == m.NATIVE[k]
-                    else b"legacy"
-                    if k == "ReticleSettings.red"
-                    else blob("stock" + k),
-                )
+                make(game / k, blob("stock" + k))
         sentinel = apps / "compatdata/2668510/pfx/Profiles/synthetic-profile.bin"
         make(sentinel, b"never touch")
         pref = game / "ReticleSettings/settings.ini"
-        if label == "previous":
-            make(pref, b"[Reticle]\nSize=150\nOpacity=100\n")
+        modern = pref.with_name("aiming.ini")
+        legacy_bytes = b"[Reticle]\nSize=150\nOpacity=100\n"
+        new_bytes = legacy_bytes + b"Style=1\nColor=2\n"
+        if with_preferences:
+            make(pref, legacy_bytes)
+            make(modern, new_bytes)
 
         def verify():
             assert (
                 m.snapshot(game) == before and sentinel.read_bytes() == b"never touch"
             )
-            if label == "previous":
-                assert pref.read_bytes() == b"[Reticle]\nSize=150\nOpacity=100\n"
+            if with_preferences:
+                assert (
+                    pref.read_bytes() == legacy_bytes
+                    and modern.read_bytes() == new_bytes
+                )
             else:
                 assert not pref.parent.exists()
 
@@ -194,21 +199,52 @@ for label, before in m.ORIGINS.items():
             with patch.object(m, "change", side_effect=io):
                 reject(install)
             verify()
+        real_copy = m.shutil.copyfileobj
+        copies = 0
+
+        def fail_copy(a, b, limit):
+            global copies
+            copies += 1
+            if copies == 3:
+                b.write(b"partial")
+                raise OSError("short transfer")
+            real_copy(a, b, limit)
+
+        with patch.object(m.shutil, "copyfileobj", side_effect=fail_copy):
+            reject(install)
+        verify()
+        assert not list(state.glob("pending-*"))
         for act in ["install", "uninstall"]:
-            for n in range(1, changed + 1):
+            for n in range(changed + 1):
                 if act == "uninstall":
                     install()
                 res = subprocess.run(
                     [sys.executable, "-B", __file__, str(kit), str(apps), act, str(n)]
                 )
                 assert res.returncode == 88, (act, n)
+                if n == 0:
+                    assert m.operate("status", apps).startswith("incomplete")
+                    assert len(list(state.glob("pending-*"))) == 1
                 undo()
+                assert not list(state.glob("pending-*"))
+                assert not list(game.rglob(".reticle-stage-*"))
                 verify()
+        pending = state / (
+            "pending-" + json.loads((state / "original.json").read_text())["pending"]
+        )
+        pending.symlink_to(sentinel)
+        reject(undo)
+        pending.unlink()
+        pending.write_bytes(b"unrelated")
+        reject(undo)
+        assert pending.read_bytes() == b"unrelated"
+        pending.unlink()
+        verify()
         print(
             "PASS",
-            label,
+            "existing preferences" if with_preferences else "clean",
             changed,
             "post-commit I/O faults and",
-            2 * changed,
+            2 * (changed + 1),
             "abrupt child exits. All restored. Conflicting states, locked/busy library, redirects, damaged backups, modified files, changed app, build and state all rejected.",
         )

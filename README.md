@@ -1,35 +1,28 @@
 # Red Dead Redemption 1 Reticle Customization
 
-Make the aiming dot easier to see, or soften it so it covers less of your target. Open **Pause → Options → Display** and adjust **Reticle Size** and **Reticle Opacity** with the game’s own sliders.
+Keep the original dot or switch to a thin, open crosshair. Adjust its color, size and opacity in Red Dead Redemption’s own Display menu. The preview updates as you move each slider, so you can check visibility before loading a save.
 
-[Download v1.0.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.0.0/rdr1-reticle-sliders-v1.0.0.zip) · [Install on Linux](INSTALL.md) · [Build from source](BUILD.md)
+[Download v1.1.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.1.0/rdr1-reticle-customization-v1.1.0.zip) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall)
 
-![The two native sliders between Help Text Scale and Show Map](docs/display.png)
+**Compatibility** — Single-player Steam build 16471194 on Linux with Proton. Tested at 1920 × 1080 and 3840 × 2160. Other builds and native Windows are unverified. The installer requires the original game files and builds the modified archives on your machine.
 
-## How big should the dot be?
+![Title screen Display menu showing Classic in Cyan at 150% size and 100% opacity, with a live crosshair sample beside the four sliders](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.1.0/docs/aiming-reticle.png)
 
-If you often lose sight of the dot, try **150% size and 100% opacity**. That’s the middle of the size bar and the far right of the opacity bar. These crops show the same spot at 3840 × 2160 with both dots at full opacity.
+## Customize your reticle
 
-| Stock · 100% | Enlarged · 150% |
-| --- | --- |
-| ![Original aiming dot over water](docs/size-100.png) | ![Larger aiming dot over water](docs/size-150.png) |
+Open **Pause → Options → Display** or the title screen’s **Settings → Display**. The Aiming Reticle group sits between Kill Effect and the HUD options. Use the usual directional controls to move and adjust. A magnified preview beside the sliders shows all four choices from the moment Display opens. The color also has a written name.
 
-Both controls use the game’s own menu. You can also reach them from **Settings → Display** before loading a save. Use the D-pad or arrow keys, then back out as usual. The game still decides when to show the dot and which color to use. Scope lines and Dead Eye marks keep their original size.
+| Control | Choices | Default |
+|---|---|---|
+| Reticle Style | Dot or Classic, a thin four-arm crosshair with an open center | Dot |
+| Reticle Color | Default, Gold, Lime, Cyan or Pink | Default |
+| Reticle Size | 50% to 250% in steps of 10 | 100% |
+| Reticle Opacity | 0% to 100% in steps of 5 | 100% |
 
-* **Size** runs from 50% to 250% in 10-point steps. Five steps right from the left edge gives you stock size.
-* **Opacity** runs from 0% to 100% in 5-point steps. At zero, the dot disappears.
-* **Restore Defaults** while either reticle row is selected asks for confirmation and returns just these two controls to 100%. That’s also the starting point on a fresh install.
+At 0% opacity the ordinary reticle is invisible. **Restore Defaults** while a reticle row is focused asks for confirmation before resetting all four controls. Back commits changes. Existing v1 settings carry forward with Dot and Default.
 
-## Install and remove
+Gameplay keeps the original dot texture and uses the original reticle position and visibility for Classic. The menu uses a small vector approximation of the dot. The Classic mesh is shared between the HUD and the sample. Custom colors apply to neutral aim only, yielding to game feedback and secondary symbols. The protected-character symbol keeps its own shape, scale and opacity. There are no aiming or targeting adjustments.
 
-This release targets the Steam PC edition, **app 2668510, build 16471194**. Start with a clean installation and close the game and Rockstar Games Launcher. The [setup guide](INSTALL.md) links the exact RedHook v0.8 and Magic RDR downloads and gives the commands to run. The installer builds three modified archives from your copy of the game and keeps backups in your Steam library.
+[Installation and rollback](INSTALL.md) · [Build and checks](BUILD.md) · [Credits](NOTICE.md)
 
-On SteamOS without pip, use the [Python 3.14 instructions](docs/steamos.md) for the dependency step. If your Steam launch options are empty, set this game’s launch option to `WINEDLLOVERRIDES="winmm=n,b" %command%`. Keep any previous options so you can restore them.
-
-Use the [status check](INSTALL.md#check-the-installation) on GitHub. Copying the entire “Check or remove” block from the v1.0.0 ZIP uninstalls the mod. To [remove the mod](INSTALL.md#uninstall), run the separate uninstall command and restore your previous launch options. Your choices stay in `ReticleSettings/settings.ini` in the game folder. The installer leaves saves alone.
-
-## Compatibility
-
-Tested in English story mode on a Steam Machine running SteamOS 3.10.1 and Proton 11.0-3 at 1080p (1920 × 1080) and 4K (3840 × 2160). The installer checks the build and file hashes. Other builds, other mods that replace these files, Windows, Steam Deck and Undead Nightmare are outside the tested configuration.
-
-[Credits and terms of use](NOTICE.md) · [Test notes](docs/testing.md)
+[Test results and limits](docs/candidate.md) include measurements for outline thickness, color feedback and frame times. At small sizes some screens may lose a pixel of outline.

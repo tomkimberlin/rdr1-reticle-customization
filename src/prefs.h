@@ -1,4 +1,4 @@
-// Read the two bounded decimal fields without scanf overflow or locale rules.
+// Read the bounded decimal fields without scanf overflow or locale rules.
 static int read_number(const char **cursor, const char *prefix, int *value) {
     const char *s = *cursor;
     size_t n = strlen(prefix);
@@ -37,11 +37,23 @@ static Settings parse_settings(const char *buf, size_t n) {
         return stock_settings();
     if (cursor != buf + n && !newline(&cursor))
         return stock_settings();
+    // A complete v1 file implicitly selects the original dot and color.
+    // Do not rewrite it on open. Reject partial or future layouts as a unit.
+    if (cursor != buf + n) {
+        if (!read_number(&cursor, "Style=", &s.style) || !newline(&cursor) ||
+            !read_number(&cursor, "Color=", &s.color) ||
+            (cursor != buf + n && !newline(&cursor)))
+            return stock_settings();
+    }
     return cursor == buf + n && valid_settings(s) ? s : stock_settings();
 }
 static Settings read_settings(void) {
     HANDLE f = CreateFileW(config, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                            FILE_FLAG_OPEN_REPARSE_POINT, NULL);
+    // Only migrate from a real older file when this build has no choices yet.
+    if (f == INVALID_HANDLE_VALUE && GetLastError() == ERROR_FILE_NOT_FOUND)
+        f = CreateFileW(legacyConfig, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
+                        FILE_FLAG_OPEN_REPARSE_POINT, NULL);
     if (f == INVALID_HANDLE_VALUE)
         return stock_settings();
     char b[128] = {0};
@@ -56,7 +68,8 @@ static int save_settings(Settings s) {
     if (!valid_settings(s))
         return 0;
     char b[96];
-    int length = snprintf(b, sizeof(b), "[Reticle]\nSize=%d\nOpacity=%d\n", s.size, s.opacity);
+    int length = snprintf(b, sizeof(b), "[Reticle]\nSize=%d\nOpacity=%d\nStyle=%d\nColor=%d\n",
+                          s.size, s.opacity, s.style, s.color);
     if (length < 1 || (size_t)length >= sizeof(b))
         return 0;
     // The save lock serializes use of tempConfig. Never follow, truncate,

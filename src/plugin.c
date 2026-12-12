@@ -18,9 +18,7 @@ IMPORT void RegisterScript(HMODULE,
 IMPORT void UnregisterScript(HMODULE) __asm__("?ScriptUnregister@@YAXPEAUHINSTANCE__@@@Z");
 enum {
     MOVIE_LOADED = 0x9d20bdc4,
-    SET_FLOAT = 0xdf024c94,
-    SET_INT = 0x4778a580,
-    IS_PAUSED = 0x57246c02
+    SET_INT = 0x4778a580
 };
 static uint64_t call(uint32_t id, const uint64_t *args, int count) {
     InitNative(id);
@@ -36,7 +34,7 @@ static int loaded(const char *name) {
 static int setint(const char *movie, const char *key, int value) {
     return (int)call(SET_INT, (uint64_t[]){PTR(movie), PTR(key), (uint32_t)value}, 3);
 }
-static wchar_t config[MAX_PATH], tempConfig[MAX_PATH];
+static wchar_t config[MAX_PATH], legacyConfig[MAX_PATH], tempConfig[MAX_PATH];
 static int registered;
 static wchar_t qaPath[MAX_PATH];
 static int tracing;
@@ -73,20 +71,18 @@ static int init_paths(void) {
     swprintf(path, MAX_PATH, L"%ls\\ReticleSettings\\qa.flag", base);
     tracing = GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
     swprintf(qaPath, MAX_PATH, L"%ls\\ReticleSettings\\qa.log", base);
-    swprintf(config, MAX_PATH, L"%ls\\ReticleSettings\\settings.ini", base);
-    swprintf(tempConfig, MAX_PATH, L"%ls\\ReticleSettings\\settings.tmp0", base);
+    swprintf(legacyConfig, MAX_PATH, L"%ls\\ReticleSettings\\settings.ini", base);
+    swprintf(config, MAX_PATH, L"%ls\\ReticleSettings\\aiming.ini", base);
+    swprintf(tempConfig, MAX_PATH, L"%ls\\ReticleSettings\\aiming.tmp0", base);
     return 1;
 }
 #include "prefs.h"
 static int publish_hud(Settings s) {
-    int x = setint("mp_HUD", "Reticle.rrSize", s.size);
-    int y = setint("mp_HUD", "Reticle.rrOpacity", s.opacity);
-    int mode =
-        x && y &&
-        setint("mp_HUD", "Reticle.rrMode", (s.size == 100 && s.opacity == 100) ? 17392 : 17391);
-    note("publish", x && y, mode);
-    note("values", s.size, s.opacity);
-    return mode;
+    // One exact integer is the commit. The movie never sees a mixture of
+    // two choices, even if it unloads during a refresh or reset.
+    int ok = setint("mp_HUD", "Reticle.rrState", pack(s));
+    note("publish", ok, pack(s));
+    return ok;
 }
 #include "bridge.h"
 static int supported_host(void) {

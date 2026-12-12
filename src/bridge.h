@@ -5,8 +5,6 @@ static BYTE *image;
 static volatile LONG values;
 static void *owner;
 static BOOL inSync, ready;
-static int pack(Settings s) { return (s.size << 16) | s.opacity; }
-static Settings unpack(int n) { return (Settings){n >> 16, n & 0xffff}; }
 static Settings current(void) { return unpack(InterlockedCompareExchange(&values, 0, 0)); }
 
 static BOOL verify_exe(void) {
@@ -46,19 +44,28 @@ static BOOL verify_exe(void) {
 typedef void *(*Lookup)(void *, const char *);
 typedef float (*GetBarValue)(void *);
 typedef void (*SetBarValue)(void *, float);
-static const char *const bars[] = {"DisplayOption_ReticleSize", "DisplayOption_ReticleOpacity"};
+static const char *const bars[] = {"DisplayOption_ReticleSize", "DisplayOption_ReticleOpacity",
+                                   "DisplayOption_ReticleStyle", "DisplayOption_ReticleColor"};
 
 static void *widget(const char *name) {
     void *manager = *(void **)(image + 0x2aac8c0);
     return manager ? ((Lookup)(image + 0xef100))(manager, name) : NULL;
 }
-static void *bar(int which) {
+// Resolve each ID once per snapshot. Only return a complete set of four
+// distinct progress bars. Missing vanilla neighbors are normal during load.
+static int resolve_bars(void **rows) {
     void *sample = widget("DisplayOption_Brightness");
-    void *p = widget(bars[which]);
-    if (!p || !sample || !*(void **)p || *(void **)p != *(void **)sample)
-        return NULL;
-    if (p == sample || p == widget(bars[1 - which]))
-        return NULL;
+    if (!sample || !*(void **)sample)
+        return 0;
+    for (int i = 0; i < 4; ++i) {
+        void *p = widget(bars[i]);
+        if (!p || p == sample || *(void **)p != *(void **)sample)
+            return 0;
+        for (int j = 0; j < i; ++j)
+            if (p == rows[j])
+                return 0;
+        rows[i] = p;
+    }
     // Some controls may be absent during menu construction. Still reject
     // every live stock alias and require the native Brightness slider type.
     static const char *const other[] = {"DisplayOption_Contrast", "DisplayOption_Saturation",
@@ -66,10 +73,11 @@ static void *bar(int which) {
                                         "DisplayOption_ObjectiveScale", "DisplayOption_HelpScale"};
     for (size_t i = 0; i < sizeof(other) / sizeof(*other); ++i) {
         void *stock = widget(other[i]);
-        if (stock == p)
-            return NULL;
+        for (int j = 0; j < 4; ++j)
+            if (stock == rows[j])
+                return 0;
     }
-    return p;
+    return 1;
 }
 static volatile LONG saved;
 static SRWLOCK saveLock = SRWLOCK_INIT;
@@ -104,21 +112,10 @@ static void label_check(const char *key, const char *expect, int index) {
     if (tracing)
         note("label-resolved", index, text && !strcmp(text, expect) ? (found ? 1 : 2) : 0);
 }
-static void size_focus(const DisplayEvent *e) {
-    if (!e || !matches(e->registeredLayer))
-        return;
-    if (tracing)
-        note("bar-focus", 0, 1);
-    // List presentation may have been reset independently of OptionsLayer.
-    display_opened(e->registeredLayer);
-}
-static void opacity_focus(const DisplayEvent *e) {
-    if (!e || !matches(e->registeredLayer))
-        return;
-    if (tracing)
-        note("bar-focus", 1, 1);
-    // List presentation may have been reset independently of OptionsLayer.
-    display_opened(e->registeredLayer);
+static void focus_action(const DisplayEvent *e) {
+    if (tracing && e && matches(e->registeredLayer))
+        note("bar-focus", -1, 1);
+    opened_action(e);
 }
 static void blur(const DisplayEvent *e) {
     if (tracing && e && matches(e->registeredLayer))
@@ -134,21 +131,26 @@ static void bind_display(void) {
         return;
     }
     owner = layer;
-    displayed[0] = displayed[1] = NULL;
+    memset(displayed, 0, sizeof(displayed));
     ready = FALSE;
     if (!layer)
         return;
     label_check(bars[0], "Reticle Size", 0);
     label_check(bars[1], "Reticle Opacity", 1);
-    label_check("ReticleConfirmText", "Restore reticle size and opacity to 100%?", 2);
+    label_check(bars[2], "Reticle Style", 2);
+    label_check(bars[3], "Reticle Color", 3);
+    label_check("ReticleSection", "Aiming Reticle", 4);
+    label_check("ReticleConfirmText", "Restore all aiming reticle settings?", 5);
+    label_check("ReticleHudSection", "HUD", 6);
     RegisterCommand add = (RegisterCommand)(image + 0xff3c0);
     add(layer, "ReticleDisplayOpened", opened_action, layer);
     add(layer, "ReticleSizeChanged", size_action, layer);
     add(layer, "ReticleOpacityChanged", opacity_action, layer);
+    add(layer, "ReticleStyleChanged", style_action, layer);
+    add(layer, "ReticleColorChanged", color_action, layer);
     add(layer, "ReticleRestoreDefaults", restore_action, layer);
     add(layer, "ReticleCommit", commit_action, layer);
-    add(layer, "ReticleSizeChangedFocus", size_focus, layer);
-    add(layer, "ReticleOpacityChangedFocus", opacity_focus, layer);
+    add(layer, "ReticleFocus", focus_action, layer);
     add(layer, "ReticleBlur", blur, layer);
     display_opened(layer);
     note("display-bound", 1, 0);

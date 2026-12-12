@@ -45,8 +45,10 @@ def hashname(s):
 
 
 class Rpf:
-    def __init__(self, p):
+    def __init__(self, p, expected=None):
         self.data = Path(p).read_bytes()
+        if expected and hashlib.sha256(self.data).hexdigest() != expected:
+            raise ValueError("Unsupported source archive: " + Path(p).name)
         magic, n, debug, flag = struct.unpack_from(">4sIII", self.data)
         assert magic == b"RPF6" and flag == 0xFFFFFFFD
         self.toc = crypt(self.data[16 : 16 + ((n * 20 + 15) & ~15)])

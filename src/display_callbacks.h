@@ -2,27 +2,30 @@ static BOOL matches(void *layer) {
     return layer && layer == owner && widget("OptionsLayer") == layer;
 }
 // Remember identities only, never dereference a cached widget pointer.
-static void *displayed[2];
+static void *displayed[4];
 static void sync_display(void *layer, BOOL force) {
     if (inSync || !matches(layer))
         return;
-    void *size = bar(0), *opacity = bar(1);
-    if (!size || !opacity) {
+    void *rows[4];
+    if (!resolve_bars(rows)) {
         if (tracing && (ready || force))
-            note("controls-pending", !!size, !!opacity);
+            note("controls-pending", 0, 0);
         ready = FALSE;
         return;
     }
-    if (!force && ready && size == displayed[0] && opacity == displayed[1])
+    if (ready && !force && !memcmp(rows, displayed, sizeof(rows)))
         return;
     ready = FALSE;
     Settings s = current();
+    float meter[] = {(s.size - 50) / 200.0f, s.opacity / 100.0f, (float)s.style,
+                     s.color / 4.0f};
     inSync = TRUE;
-    ((SetBarValue)(*(void ***)size)[0x4b8 / sizeof(void *)])(size, (s.size - 50) / 200.0f);
-    ((SetBarValue)(*(void ***)opacity)[0x4b8 / sizeof(void *)])(opacity, s.opacity / 100.0f);
+    for (int i = 0; i < 4; ++i) {
+        void *p = rows[i];
+        ((SetBarValue)(*(void ***)p)[0x4b8 / sizeof(void *)])(p, meter[i]);
+        displayed[i] = p;
+    }
     inSync = FALSE;
-    displayed[0] = size;
-    displayed[1] = opacity;
     ready = TRUE;
     note("display-opened", s.size, s.opacity);
 }
@@ -38,30 +41,33 @@ static void on_change(void *layer, int which) {
         note("bar-change-event", which, inSync ? 2 : (ready ? 1 : 0));
     if (!ready || inSync || !matches(layer))
         return;
-    void *p = bar(which);
+    void *rows[4];
     // A rebuilt row can emit its default value before the first onshow.
     // Seed it from the sidecar instead of accepting that synthetic change.
-    if (!p || p != displayed[which] || bar(1 - which) != displayed[1 - which]) {
+    if (!resolve_bars(rows) || memcmp(rows, displayed, sizeof(rows))) {
         sync_display(layer, FALSE);
         return;
     }
+    void *p = rows[which];
     float value = ((GetBarValue)(*(void ***)p)[0x480 / sizeof(void *)])(p);
-    if (!isfinite(value) || value < -0.00001f || value > 1.00001f)
-        return;
-    if (tracing)
-        note("bar-change-value", which, (int)(value * 1000.0f));
-    int step = meter_step(fminf(1.0f, fmaxf(0.0f, value)) * 100.0f);
+    int step = meter_step(value * 100.0f);
     if (step < 0)
         return;
+    if (tracing)
+        note("bar-change-value", which, step);
     Settings s = current();
     if (which == 0)
         s.size = size_from_step(step);
-    else
+    else if (which == 1)
         s.opacity = opacity_from_step(step);
+    else if (which == 2 && step % 20 == 0)
+        s.style = step / 20;
+    else if (which == 3 && step % 5 == 0)
+        s.color = step / 5;
+    else
+        return;
     choose(s);
 }
-static void size_changed(void *layer) { on_change(layer, 0); }
-static void opacity_changed(void *layer) { on_change(layer, 1); }
 static void restore(void *layer) {
     if (!ready || inSync || !matches(layer))
         return;
@@ -89,11 +95,19 @@ static void opened_action(const DisplayEvent *event) {
 }
 static void size_action(const DisplayEvent *event) {
     if (event)
-        size_changed(event->registeredLayer);
+        on_change(event->registeredLayer, 0);
 }
 static void opacity_action(const DisplayEvent *event) {
     if (event)
-        opacity_changed(event->registeredLayer);
+        on_change(event->registeredLayer, 1);
+}
+static void style_action(const DisplayEvent *event) {
+    if (event)
+        on_change(event->registeredLayer, 2);
+}
+static void color_action(const DisplayEvent *event) {
+    if (event)
+        on_change(event->registeredLayer, 3);
 }
 static void restore_action(const DisplayEvent *event) {
     if (event)

@@ -2,7 +2,9 @@
 
 For the single-player Steam edition of Red Dead Redemption, app 2668510, build 16471194. Close the game and Rockstar Games Launcher before installation or removal. Start with an unmodified copy. Keep a separate backup of your saves and any custom launch options.
 
-1. Download and extract [rdr1-reticle-sliders-v1.0.0.zip](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.0.0). Keep this page open. The guide inside the ZIP groups the status check and uninstall command together. Copying both removes the mod. The GitHub source archives require [compiling the plug-in](BUILD.md) first.
+**Upgrading from v1.0.0?** Close the game and launcher. Use the [v1.0.0 uninstall command](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/0f9f8e1fb8357245bfe0c95468cbb8e5cfdc6334/INSTALL.md#uninstall) from your old release folder first. Keep `ReticleSettings/settings.ini` and the existing Proton option if it matches step 4. The new mod reads your old size and opacity until you save a new choice in `ReticleSettings/aiming.ini`. If the old installer cannot restore stock files, stop and check its original backup.
+
+1. Download and extract [rdr1-reticle-customization-v1.1.0.zip](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.1.0). The GitHub source archives require [compiling the plug-in](BUILD.md) first.
 2. Download [RedHook.v0.8.zip](https://github.com/K3rhos/RedHookSDK/releases/download/v0.8/RedHook.v0.8.zip) to Downloads. Leave it zipped. Get the [Magic RDR source](https://github.com/Foxxyyy/Magic-RDR/archive/bc2b939b5f53de81450391fe834d2e35f97a982a.zip) and extract the directory as `~/Downloads/Magic-RDR`. It should contain `Magic_RDR/Application/AppGlobals.cs`. The builder reads archive-format data from this copy. It does not launch the editor.
 3. Open a terminal in the extracted release folder. The commands below use Steam’s default library. If the game is on another drive, replace `$HOME/.local/share/Steam/steamapps` in each command block with the folder containing `appmanifest_2668510.acf`.
 
@@ -19,7 +21,7 @@ python3 -m venv .venv
 )
 ```
 
-If any check fails, stop here. If you see a checksum mismatch, extract a fresh release ZIP into an empty folder. The installer verifies the exact input files and generates the modified archives locally. It keeps the original files in `.rdr-reticle-native-2668510-r6` inside steamapps. Keep this folder for removal. Never upload it or your modified archives.
+If any check fails, stop here. If you see a checksum mismatch, extract a fresh release ZIP into an empty folder. The installer verifies the exact input files and generates the modified archives locally. It keeps the original files in `.rdr-reticle-native-2668510-aiming-preview` inside steamapps. Keep this folder for removal. Never upload it or your modified archives.
 
 4. In Steam → Red Dead Redemption → Properties → General, save any existing launch options first. If the field is empty enter the following. If you already use a loader or other options, resolve compatibility before proceeding.
 
@@ -27,7 +29,7 @@ If any check fails, stop here. If you see a checksum mismatch, extract a fresh r
 WINEDLLOVERRIDES="winmm=n,b" %command%
 ```
 
-5. Launch normally through Steam. Open Settings → Display at the title screen or Pause → Options → Display in a game. The two sliders are below Help Text Scale. New installations start at 100% for both. If the labels appear without working sliders, close the game, check your launch option and [check the installation](#check-the-installation).
+5. Launch normally through Steam. Open Settings → Display at the title screen or Pause → Options → Display in a game. Find **Aiming Reticle** below Kill Effect. New installations start with Dot, Default, 100% size and 100% opacity. If the labels appear without working sliders, close the game, check your launch option and [check the installation](#check-the-installation).
 
 ## Check the installation
 
@@ -38,7 +40,7 @@ APPS="$(realpath "$HOME/.local/share/Steam/steamapps")" &&
 python3 installer.py status "$APPS"
 ```
 
-* **native r6 (backups verified)** means the mod is installed.
+* **native preview (backups verified)** means all seven mod files match and the original backup is intact.
 * **stock** means the original game files are in place.
 * **incomplete** means you should [recover the original files](#recover-an-interrupted-installation) before launching.
 

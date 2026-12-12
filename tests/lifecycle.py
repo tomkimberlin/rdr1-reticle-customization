@@ -2,15 +2,11 @@
 Only the host layer, native widgets, label lookup, command registry and disk are simulated.
 """
 
-import argparse
 import subprocess
 import tempfile
 from pathlib import Path
 
-ap = argparse.ArgumentParser()
-ap.add_argument("--negative", type=Path)
-args = ap.parse_args()
-src = (args.negative or Path(__file__).resolve().parents[1]) / "src"
+src = Path(__file__).resolve().parents[1] / "src"
 s = (src / "bridge.h").read_text()
 
 
@@ -19,11 +15,11 @@ def block(a, b):
 
 
 bar_ids = block("typedef float (*GetBarValue)", "static void *widget")
-guard = block("static void *bar(int", "static volatile LONG saved;")
+guard = block("static int resolve_bars(", "static volatile LONG saved;")
 commands = block("typedef void (*DisplayCommand)", "static void label_check").split(
     '#include "title.h"'
 )[0]
-bind = block("static void size_focus", "static void script(void)").replace(
+bind = block("static void focus_action", "static void script(void)").replace(
     "(RegisterCommand)(image + 0xff3c0)", "register_command"
 )
 assert "register_command" in bind
@@ -43,10 +39,10 @@ static void *owner,*visible;
 static void *table[152],*wrong[152];
 typedef struct { void **type; float v; } Bar;
 static Bar brightness={table,.3f},sub={table,.75f},others[4],size={table,-1},opacity={table,-1},newSize={table,0};
-static Bar *sz,*op;
+static Bar style={table,-1},color={table,-1};
+static Bar *sz,*op,*pal;
 static int contrast=1;
-static int pack(Settings s){return (s.size<<16)|s.opacity;}
-static Settings current(void){return (Settings){values>>16,values&65535};}
+static Settings current(void){return unpack(values);}
 static void InterlockedExchange(int *p,int n){*p=n;++changes;}
 static void note(const char *s,int x,int y){(void)s;(void)x;(void)y;}
 static void flush_choice(void){saved=values;}
@@ -58,6 +54,8 @@ static void *widget(const char *name){
  if(!strcmp(name,"OptionsLayer"))return visible;
  if(!strcmp(name,bars[0]))return sz;
  if(!strcmp(name,bars[1]))return op;
+ if(!strcmp(name,bars[2]))return &style;
+ if(!strcmp(name,bars[3]))return pal;
  if(!strcmp(name,"DisplayOption_Brightness"))return &brightness;
  if(!strcmp(name,"DisplayOption_SubtitleScale"))return &sub;
  if(!strcmp(name,"DisplayOption_Contrast"))return contrast?others:NULL;
@@ -73,57 +71,58 @@ static void *widget(const char *name){
 """
     + commands
     + r"""
-static DisplayCommand acts[8];
+static DisplayCommand acts[9];
 static void register_command(void *layer,const char *n,DisplayCommand fn,void *ctx){
  assert(layer==visible && layer==ctx && n && fn);
- acts[counts++%8]=fn;
+ const char *names[]={"ReticleDisplayOpened","ReticleSizeChanged","ReticleOpacityChanged",
+    "ReticleStyleChanged","ReticleColorChanged","ReticleRestoreDefaults","ReticleCommit",
+    "ReticleFocus","ReticleBlur"};
+ assert(!strcmp(n,names[counts%9]));
+ acts[counts++%9]=fn;
 }
 static float get(void *p){return ((Bar*)p)->v;}
 static void set(void *p,float v){
- assert(p==sz || p==op);assert(p!=&sub && p!=&brightness);
+ assert(p==sz || p==op || p==&style || p==pal);assert(p!=&sub && p!=&brightness);
  ((Bar*)p)->v=v;sets++;
- DisplayEvent e={.registeredLayer=visible};acts[p==sz?1:2](&e);
+ DisplayEvent e={.registeredLayer=visible};acts[p==sz?1:p==op?2:p==&style?3:4](&e);
 }
 """
     + bind
     + r"""
 int main(void){
  table[0x480/sizeof(void*)]=(void*)get;table[0x4b8/sizeof(void*)]=(void*)set;
- values=saved=pack((Settings){150,100});
+ values=saved=pack((Settings){150,100,1,2});
  DisplayEvent e={.registeredLayer=layers};
  bind_display();assert(!counts);
  visible=layers;sz=&size;
- bind_display();assert(counts==8 && !ready && !sets);
+ bind_display();assert(counts==9 && !ready && !sets);
  acts[0](&e);assert(!ready && !sets);
  op=&opacity;bind_display();
-#ifdef NEGATIVE
- (void)wrong;(void)newSize;
- assert(counts==8 && !sets && !ready);acts[5](&e);assert(!sets && !ready);
- contrast=0;acts[0](&e);assert(!sets && !ready);
- contrast=1;acts[0](&e);assert(sets==2 && ready);
- puts("Reproduced r4: late construction and focus never seed either bar; missing Contrast blocks onshow; later complete onshow succeeds.");
-#else
- assert(counts==8 && sets==2 && ready && size.v==.5f && opacity.v==1);
+ assert(!ready && !sets);
+ pal=&color;bind_display();
+ assert(style.v==1 && color.v==.5f);
+ assert(counts==9 && sets==4 && ready && size.v==.5f && opacity.v==1);
  for(int i=0;i<3600;i++)bind_display();
- assert(counts==8 && sets==2);
+ assert(counts==9 && sets==4);
  contrast=0;size.v=opacity.v=-1;acts[0](&e);
- assert(ready && size.v==.5f && opacity.v==1 && sets==4 && !changes);
- size.v=opacity.v=-1;acts[5](&e);
- assert(sets==6 && size.v==.5f && opacity.v==1);
- op=NULL;bind_display();assert(!ready);op=&opacity;acts[6](&e);assert(ready && sets==8);
- size.v=.75f;acts[1](&e);opacity.v=.75f;acts[2](&e);acts[4](&e);
- assert(changes==2 && saved==pack((Settings){200,75}));
+ assert(ready && size.v==.5f && opacity.v==1 && sets==8 && !changes);
+ size.v=opacity.v=-1;acts[7](&e);
+ assert(sets==12 && size.v==.5f && opacity.v==1);
+ op=NULL;bind_display();assert(!ready);op=&opacity;acts[7](&e);assert(ready && sets==16);
+ size.v=.75f;acts[1](&e);opacity.v=.75f;acts[2](&e);acts[6](&e);
+ assert(changes==2 && saved==pack((Settings){200,75,1,2}));
  sz=&newSize;acts[1](&e);
- assert(newSize.v==.75f && changes==2 && sets==10);
- sz=&sub;bind_display();assert(!ready);acts[5](&e);assert(!ready && sets==10);
- sz=&size;size.type=wrong;bind_display();assert(!ready && sets==10);
- size.type=table;bind_display();assert(ready && sets==12);
+ assert(newSize.v==.75f && changes==2 && sets==20);
+ sz=&sub;bind_display();assert(!ready);acts[7](&e);assert(!ready && sets==20);
+ sz=&size;size.type=wrong;bind_display();assert(!ready && sets==20);
+ size.type=table;bind_display();assert(ready && sets==24);
  visible=NULL;bind_display();assert(!ready);visible=layers+1;bind_display();
- assert(counts==16 && ready && sets==14);acts[3](&e);assert(saved==values && changes==2);
- e.registeredLayer=visible;acts[3](&e);assert(saved==pack(stock_settings()) && changes==3);
+ assert(counts==18 && ready && sets==28);acts[5](&e);assert(saved==values && changes==2);
+ e.registeredLayer=visible;acts[5](&e);assert(saved==pack(stock_settings()) && changes==3);
+ assert(color.v==0 && style.v==0);
  assert(sub.v==.75f && brightness.v==.3f && size.v==.25f && opacity.v==1);
- puts("PASS late widgets, 3600 idle polls, missing Contrast, both focus repairs, replacement, alias/type rejection, stale event, reset, native registration counts");
-#endif
+ puts("PASS late widgets, 3600 idle polls, missing Contrast, focus repair, replacement, alias/type rejection, stale event, reset, native registration counts");
+
 }
 """
 )
@@ -141,7 +140,6 @@ with tempfile.TemporaryDirectory() as t:
             "-fsanitize=address,undefined",
             "-I",
             str(src),
-            "-DNEGATIVE" if args.negative else "-DCANDIDATE",
             str(c),
             "-o",
             str(binary),

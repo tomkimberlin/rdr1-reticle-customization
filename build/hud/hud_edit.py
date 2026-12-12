@@ -25,6 +25,10 @@ class Assembler:
         for v in values:
             if isinstance(v, tuple):
                 args.extend((4, v[0]))
+            elif isinstance(v, float):
+                # PC FUI only uses word-swapped doubles for decimal operands.
+                words = struct.pack("<d", v)
+                args.extend(b"\x06" + words[4:] + words[:4])
             elif isinstance(v, int):
                 args.extend(b"\x07" + struct.pack("<i", v))
             elif v in self.pool:

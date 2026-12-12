@@ -8,23 +8,22 @@ from pathlib import Path
 base = Path(__file__).resolve().parents[1]
 s = (base / "src/bridge.h").read_text()
 bars = re.search(r"static const char \*const bars\[\] = \{[^;]+;", s).group()
-guard = s[s.index("static void *bar(int") : s.index("static volatile LONG saved;")]
+guard = s[s.index("static int resolve_bars(") : s.index("static volatile LONG saved;")]
 source = (
     r"""
 #include <string.h>
 #include <assert.h>
 #include <stdio.h>
 static char progressTable, badTable;
-static struct {void *type; float value;} sub={&progressTable,1.25f}, brightness={&progressTable,.5f}, own[2]={{&progressTable,.5f},{&progressTable,1.0f}};
-static void *resolved[2];
+static struct {void *type; float value;} sub={&progressTable,1.25f}, brightness={&progressTable,.5f}, own[4];
+static void *resolved[4];
 static struct {void *type;} extra[4]={{&progressTable},{&progressTable},{&progressTable},{&progressTable}};
-static int omit;
+static int omit,lookups;
 """
     + bars
     + r"""
-static void *widget(const char *id){
-    if(!strcmp(id,bars[0]))return resolved[0];
-    if(!strcmp(id,bars[1]))return resolved[1];
+static void *widget(const char *id){lookups++;
+    for(int i=0;i<4;i++)if(!strcmp(id,bars[i]))return resolved[i];
     if(!strcmp(id,"DisplayOption_Brightness"))return &brightness;
     if(!strcmp(id,"DisplayOption_SubtitleScale"))return &sub;
     if(!strcmp(id,"DisplayOption_Contrast"))return omit ? NULL : &extra[0];
@@ -37,19 +36,22 @@ static void *widget(const char *id){
     + guard
     + r"""
 int main(void){
-    for(int which=0;which<2;++which){
-        resolved[0]=&own[0];resolved[1]=&own[1];
-        assert(bar(which)==&own[which]);
-        omit=1;assert(bar(which)==&own[which]);omit=0;
-        void *aliases[]={&sub,&brightness,&own[1-which],NULL,&extra[0],&extra[1],&extra[2],&extra[3]};
+    void *rows[4];
+    for(int which=0;which<4;++which){
+        for(int i=0;i<4;++i){own[i].type=&progressTable;resolved[i]=&own[i];}
+        lookups=0;
+        assert(resolve_bars(rows) && rows[which]==&own[which]);
+        assert(lookups==10);
+        omit=1;assert(resolve_bars(rows) && rows[which]==&own[which]);omit=0;
+        void *aliases[]={&sub,&brightness,&own[(which+1)%4],&own[(which+2)%4],&own[(which+3)%4],NULL,&extra[0],&extra[1],&extra[2],&extra[3]};
         for(unsigned i=0;i<sizeof(aliases)/sizeof(*aliases);i++){
-            resolved[which]=aliases[i];assert(bar(which)==NULL);
+            resolved[which]=aliases[i];assert(!resolve_bars(rows));
         }
         resolved[which]=&own[which];own[which].type=&badTable;
-        assert(bar(which)==NULL);own[which].type=&progressTable;
+        assert(!resolve_bars(rows));own[which].type=&progressTable;
     }
     assert(sub.value==1.25f && brightness.value==.5f);
-    puts("PASS actual staged source bar resolver rejects all six vanilla sliders, other reticle bar, missing and non-slider controls for both axes.");
+    puts("PASS ten lookups per snapshot, actual bar resolver rejects all six vanilla sliders, all other reticle bars, missing and non-slider controls for all four controls.");
 }
 """
 )

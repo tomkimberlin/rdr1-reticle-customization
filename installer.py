@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shutil
 import stat
 import sys
@@ -16,7 +17,7 @@ from pathlib import Path
 APP = "2668510"
 BUILD = "16471194"
 TITLE = "Red Dead Redemption"
-STATE = ".rdr-reticle-native-2668510-r6"
+STATE = ".rdr-reticle-native-2668510-aiming-preview"
 EXE = "cc27983d9b9183ad32bf9f12d234a3b76ced27d32cce054279895d65e765b2c5"
 RUNTIME = "0e6b2a49ee27c8ff074747e045281082881477257d071f35e88dd5812cf4674f"
 STOCK = {
@@ -28,25 +29,15 @@ STOCK = {
     "ReticleSettings.red": None,
     "winmm.dll": None,
 }
-PREVIOUS = {
-    "game/content.rpf": "6a01b88d2b1eb1dc589ccf9676b3e3a90e9799315cfe69a9b001dfc6fea8432b",
-    "game/strings_d11generic.rpf": "a79e4daf5a84e0da61816180f36e1329ddebdd209a6e5aeddf304cb39eb62815",
-    "game/flash.rpf": "8c4b8ce4b9e1e48a6049d6dc5c730147bb83fc4770c6f67e537e1b64227147be",
-    "RedHook.ini": "b378f3d7b7b7ca370a287be3824c7034b03b739bbe86223d0f51de3d870c2e48",
-    "RedHook.dll": "8d6cacac1a8a9f56767a144ed30337137e0bfff959fffe289b35be9e84b97cdb",
-    "ReticleSettings.red": "4c6ab45a2fc9a5b6e174af312a2709e128e548e7a89940653b659551c52228db",
-    "winmm.dll": "f62b965b3cc94d01571c7859c8ee6f2363f083d277588eb8beafdf6657ed5819",
-}
 NATIVE = {
-    "game/content.rpf": "1058de164460cb4ca9493fbe7c7356e6c373dc122a93d25deda75399ce29d3d3",
-    "game/strings_d11generic.rpf": "6847aab22b7b704b23834eef384ae37433db77929436c5ebe516711feaab5c53",
-    "game/flash.rpf": "8c4b8ce4b9e1e48a6049d6dc5c730147bb83fc4770c6f67e537e1b64227147be",
+    "game/content.rpf": "41cf8914d3d6ecc85818831f37d4c37b138cddc3ec5690076d6b303564b31f4a",
+    "game/strings_d11generic.rpf": "a4f025cd2ac8e72c2c73c6e5ea8e98e95f05379dccbc6a45e1cbc860b82aaa70",
+    "game/flash.rpf": "3c181097a4001d25c7f466e54242b6a2cbd122d4c2283eb388a6b572b3e6243c",
     "RedHook.ini": "b378f3d7b7b7ca370a287be3824c7034b03b739bbe86223d0f51de3d870c2e48",
     "RedHook.dll": "8d6cacac1a8a9f56767a144ed30337137e0bfff959fffe289b35be9e84b97cdb",
-    "ReticleSettings.red": "7fc9a24661d2be4df50afb9d047a2d32881ffcfb11354ffb6208d6dcf2eb9307",
+    "ReticleSettings.red": "6322199e7505989335a80edc80e46d0a7022c73d7b929186bdb462307a8f155d",
     "winmm.dll": "f62b965b3cc94d01571c7859c8ee6f2363f083d277588eb8beafdf6657ed5819",
 }
-ORIGINS = {"stock": STOCK, "previous": PREVIOUS}
 
 
 def need(ok, reason):
@@ -175,13 +166,6 @@ def snapshot(game):
     return {n: digest(game / n) for n in NATIVE}
 
 
-def origin(s):
-    for label, values in ORIGINS.items():
-        if s == values:
-            return label
-    raise ValueError("Unrecognized or mixed installation without an original backup")
-
-
 def verified_stage(stage):
     need(stage is not None, "Install requires a locally prepared stage")
     plain_dir(stage)
@@ -191,24 +175,35 @@ def verified_stage(stage):
 
 def copy_verified(src, dst, wanted, mode):
     need(digest(src) == wanted, "Source changed: " + src.name)
-    with src.open("rb") as a, dst.open("xb") as b:
-        shutil.copyfileobj(a, b, 1048576)
-        os.fchmod(b.fileno(), mode)
-        b.flush()
-        os.fsync(b.fileno())
-    need(digest(dst) == wanted, "Copy verification failed")
+    created = None
+    try:
+        with src.open("rb") as a, dst.open("xb") as b:
+            created = os.fstat(b.fileno())
+            shutil.copyfileobj(a, b, 1048576)
+            os.fchmod(b.fileno(), mode)
+            b.flush()
+            os.fsync(b.fileno())
+        need(digest(dst) == wanted, "Copy verification failed")
+    except BaseException:
+        # A reported write failure must not prevent rollback of earlier
+        # files. Only remove our own exclusively opened, still named inode.
+        if (
+            created is not None
+            and dst.exists()
+            and os.path.samestat(created, dst.lstat())
+        ):
+            dst.unlink()
+        raise
 
 
-def checkpoint(state, game, label):
+def checkpoint(state, game):
     # Nothing in the installation is changed before the before-images and
     # their journal have become visible together on the same filesystem.
     with tempfile.TemporaryDirectory(
         prefix=".reticle-backup-", dir=state.parent
     ) as tmp:
-        d = Path(tmp) / "complete"
-        d.mkdir(mode=0o700)
-        initial = ORIGINS[label]
-        for n, h in initial.items():
+        d = Path(tmp)
+        for n, h in STOCK.items():
             if h and h != NATIVE[n]:
                 copy_verified(
                     game / n,
@@ -218,9 +213,10 @@ def checkpoint(state, game, label):
                 )
         record = {
             "kind": STATE,
-            "origin": label,
+            "origin": "stock",
             "had_directory": (game / "ReticleSettings").is_dir(),
             "location": game.stat().st_ino,
+            "pending": secrets.token_hex(16),
         }
         with (d / "original.json").open("x") as f:
             json.dump(record, f, sort_keys=True)
@@ -242,19 +238,19 @@ def journal(state, game):
     j = json.loads(f.read_text())
     need(
         j.get("kind") == STATE
-        and j.get("origin") in ORIGINS
+        and j.get("origin") == "stock"
         and type(j.get("had_directory")) is bool
         and j.get("location") == game.stat().st_ino,
         "Backup belongs to another installation",
     )
-    before = ORIGINS[j["origin"]]
+    before = STOCK
     for n, h in before.items():
         if h and h != NATIVE[n]:
             need(digest(state / Path(n).name) == h, "Damaged original: " + n)
     return j, before
 
 
-def change(src, dst, old, new):
+def change(src, dst, old, new, pending):
     need(digest(dst) == old, "Destination changed independently: " + dst.name)
     if new is None:
         idle()
@@ -267,14 +263,24 @@ def change(src, dst, old, new):
         if old is None
         else stat.S_IMODE(dst.stat().st_mode) & 0o777
     )
-    with tempfile.TemporaryDirectory(dir=dst.parent, prefix=".reticle-stage-") as tmp:
-        temp = Path(tmp) / "new"
-        copy_verified(src, temp, new, mode)
+    # One journal-owned scratch name. Keep it beside the backups, never
+    # orphan a large archive inside the game directory. On abrupt exit
+    # the next recovery checks its identity and hash before removing it.
+    need(
+        pending.parent.stat().st_dev == dst.parent.stat().st_dev,
+        "The rollback folder and game must share a filesystem",
+    )
+    copy_verified(src, pending, new, mode)
+    try:
         need(digest(dst) == old, "Concurrent file modification")
         idle()
         need(digest(dst) == old, "Destination changed before commit")
-        os.replace(temp, dst)
+        os.replace(pending, dst)
         sync(dst.parent)
+        sync(pending.parent)
+    finally:
+        if digest(pending) == new:
+            pending.unlink()
     need(digest(dst) == new, "Destination verification failed: " + dst.name)
 
 
@@ -297,20 +303,41 @@ def operate(action, apps, stage=None):
             idle()
         now = snapshot(game)
         if not state.exists() and not state.is_symlink():
-            label = origin(now)
+            need(
+                now == STOCK,
+                "Expected stock files. Remove any existing mod with its own installer first.",
+            )
             if action != "install":
-                return label + " (no native installation to remove)"
+                return "stock (no native installation to remove)"
             verified_stage(stage)
-            checkpoint(state, game, label)
+            checkpoint(state, game)
         j, before = journal(state, game)
         for n, h in now.items():
             need(h in (before[n], NATIVE[n]), "Independent modification: " + n)
+        token = j.get("pending")
+        need(
+            isinstance(token, str) and re.fullmatch(r"[0-9a-f]{32}", token),
+            "Missing or malformed temporary file identity",
+        )
+        pending = state / ("pending-" + token)
+        leftover = digest(pending)
         if action == "status":
+            if leftover:
+                return "incomplete, run recover before launching"
             if now == before:
                 return j["origin"] + " (originals retained)"
             if now == NATIVE and side.is_dir():
-                return "native r6 (backups verified)"
+                return "native preview (backups verified)"
             return "incomplete, run recover before launching"
+        if leftover:
+            need(
+                leftover in (*before.values(), *NATIVE.values()),
+                "Unknown content in the journal scratch file. Preserve it for inspection.",
+            )
+            idle()
+            need(digest(pending) == leftover, "Scratch file changed during recovery")
+            pending.unlink()
+            sync(state)
         installing = action == "install"
         if installing:
             verified_stage(stage)
@@ -324,7 +351,7 @@ def operate(action, apps, stage=None):
             idle()
             safe_game(apps, game, False)
             src = stage / n if new == NATIVE[n] else state / Path(n).name
-            change(src, game / n, old, new)
+            change(src, game / n, old, new, pending)
 
         tried = []
         try:
@@ -355,7 +382,7 @@ def operate(action, apps, stage=None):
                 side.rmdir()
                 sync(game)
         return (
-            "native r6 files verified"
+            "native preview files verified"
             if installing
             else j["origin"] + " files restored and verified"
         )

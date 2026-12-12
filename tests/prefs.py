@@ -9,7 +9,8 @@ base = Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     exe = root / "settings"
-    p = root / "settings.ini"
+    legacy = root / "settings.ini"
+    p = root / "aiming.ini"
     subprocess.run(
         [
             "clang",
@@ -25,19 +26,45 @@ with tempfile.TemporaryDirectory() as tmp:
         check=True,
     )
 
-    def run(action, x, y, fault=None, code=0):
+    def run(action, x, y, fault=None, code=0, style=0, color=0):
         env = {k: v for k, v in os.environ.items() if not k.startswith("RETICLE_TEST_")}
         if fault:
             env["RETICLE_TEST_" + fault] = "1"
-        r = subprocess.run([str(exe), action, str(x), str(y)], cwd=root, env=env)
+        r = subprocess.run(
+            [str(exe), action, str(x), str(y), str(style), str(color)],
+            cwd=root,
+            env=env,
+        )
         if r.returncode != code:
             raise AssertionError((action, x, y, fault, r.returncode))
 
     run("read", 100, 100)
     for sep in (b"\n", b"\r\n"):
         for end in (b"", sep):
-            p.write_bytes(sep.join([b"[Reticle]", b"Size=150", b"Opacity=100"]) + end)
+            legacy.write_bytes(
+                sep.join([b"[Reticle]", b"Size=150", b"Opacity=100"]) + end
+            )
             run("read", 150, 100)
+            assert not p.exists()
+    old = legacy.read_bytes()
+    for style in range(2):
+        for color in range(5):
+            run("save", 150, 75, style=style, color=color)
+            run("read", 150, 75, style=style, color=color)
+            p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
+            run("read", 150, 75, style=style, color=color)
+    for tail in (
+        "Style=2\nColor=3",
+        "Style=1",
+        "Color=4",
+        "Style=1\nColor=5",
+        "Style=-1\nColor=2",
+        "Style=1\nColor=2\nNew=3",
+        "Style=1\nColor=9999",
+    ):
+        p.write_text("[Reticle]\nSize=150\nOpacity=75\n" + tail + "\n")
+        run("read", 100, 100)
+    assert legacy.read_bytes() == old
     for size, op in [(50, 0), (250, 100), (180, 55), (100, 100), (150, 100)]:
         run("save", size, op)
         run("read", size, op)
@@ -45,18 +72,18 @@ with tempfile.TemporaryDirectory() as tmp:
     for fault in ["FAIL_RENAME", "FAIL_FLUSH", "SHORT"]:
         run("save", 210, 35, fault, 1)
         run("read", 150, 100)
-        assert p.read_bytes() == good and not list(root.glob("settings.tmp*"))
+        assert p.read_bytes() == good and not list(root.glob("aiming.tmp*"))
     neighbor = root / "untouched"
     neighbor.write_bytes(b"preserve me")
     for i in range(9):
-        (root / f"settings.tmp{i}").symlink_to(neighbor)
+        (root / f"aiming.tmp{i}").symlink_to(neighbor)
     run("save", 160, 75)
     run("read", 160, 75)
     assert neighbor.read_bytes() == b"preserve me" and not p.is_symlink()
-    (root / "settings.tmp9").write_text("another writer")
+    (root / "aiming.tmp9").write_text("another writer")
     run("save", 240, 5, code=1)
     run("read", 160, 75)
-    assert (root / "settings.tmp9").read_text() == "another writer"
+    assert (root / "aiming.tmp9").read_text() == "another writer"
     bad = [
         b"[Reticle]Size=150Opacity=75",
         b"\0",

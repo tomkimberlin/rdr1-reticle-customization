@@ -19,10 +19,9 @@ static int tracing;
 static int layerObject;
 static void *owner = &layerObject;
 static int values, saved, writeCount;
-static FakeBar controls[2];
+static FakeBar controls[4];
 static void *methods[152];
-static int pack(Settings s) { return (s.size << 16) | s.opacity; }
-static Settings current(void) { return (Settings){values >> 16, values & 65535}; }
+static Settings current(void) { return unpack(values); }
 static void InterlockedExchange(int *dst, int value) { *dst = value; }
 static void note(const char *s, int a, int b) {
     (void)s;
@@ -31,7 +30,11 @@ static void note(const char *s, int a, int b) {
 }
 static void *widget(const char *id) { return !strcmp(id, "OptionsLayer") ? owner : NULL; }
 static int available = 1;
-static void *bar(int index) { return available ? &controls[index] : NULL; }
+static int resolve_bars(void **rows) {
+    for (int i = 0; i < 4; ++i)
+        rows[i] = &controls[i];
+    return available;
+}
 static void flush_choice(void) {
     if (saved != values) {
         saved = values;
@@ -44,20 +47,26 @@ static float get(void *p) { return ((FakeBar *)p)->value; }
 static void set(void *p, float v) {
     ((FakeBar *)p)->value = v;
     // Deliberately raise a recursive onchanged during initialization/reset.
-    if (p == controls)
-        size_changed(owner);
-    else
-        opacity_changed(owner);
+    on_change(owner, (int)((FakeBar *)p - controls));
 }
 int main(void) {
     methods[0x480 / sizeof(void *)] = (void *)get;
     methods[0x4b8 / sizeof(void *)] = (void *)set;
-    controls[0].methods = controls[1].methods = methods;
+    controls[0].methods = controls[1].methods = controls[2].methods = controls[3].methods = methods;
     DisplayEvent event = {.registeredLayer = owner};
     DisplayEvent stale = {.registeredLayer = &writeCount};
+    for (int step = 0; step <= 20; ++step) {
+        float grid = (float)step * 5;
+        assert(meter_step(grid + 0.0005f) == step && meter_step(grid - 0.0005f) == step);
+        if (step < 20)
+            assert(meter_step(grid + 0.505f) == step && meter_step(grid + 0.52f) == -1);
+        if (step > 0)
+            assert(meter_step(grid - 0.505f) == step && meter_step(grid - 0.52f) == -1);
+    }
     assert(meter_step(-1) == -1 && meter_step(101) == -1 && meter_step(NAN) == -1);
-    assert(!valid_settings((Settings){-1, 0}) && !valid_settings((Settings){270, 50}));
-    assert(!valid_settings((Settings){100, 110}) && !valid_settings((Settings){110, -5}));
+    assert(!valid_settings((Settings){-1, 0, 0, 0}) && !valid_settings((Settings){270, 50, 0, 0}));
+    assert(!valid_settings((Settings){100, 110, 0, 0}) &&
+           !valid_settings((Settings){110, -5, 0, 0}));
     size_action(NULL);
     opacity_action(NULL);
     restore_action(NULL);
@@ -70,27 +79,46 @@ int main(void) {
     opened_action(NULL);
     opened_action(&stale);
     assert(!ready);
-    values = saved = pack((Settings){200, 100});
+    values = saved = pack((Settings){200, 100, 0, 0});
     opened_action(&event);
     assert(ready && controls[0].value == 0.75f && controls[1].value == 1 && !writeCount);
-    for (int x = 0; x <= 20; x++) {
-        for (int y = 0; y <= 20; y++) {
-            set(&controls[0], x / 20.0f);
-            set(&controls[1], y / 20.0f);
-            size_action(&event);
-            opacity_action(&event);
-            Settings s = current();
-            assert(s.size == 50 + 10 * x && s.opacity == 5 * y);
-            int previous = writeCount;
-            commit_action(&event);
-            assert(saved == values && writeCount <= previous + 1);
-            display_opened(owner);
-            assert(fabsf(controls[0].value - x / 20.0f) < 1e-6f);
-            assert(fabsf(controls[1].value - y / 20.0f) < 1e-6f);
-            commit_action(&event);
-            assert(writeCount <= previous + 1);
+    style_action(NULL);
+    color_action(NULL);
+    for (int style = 0; style < 2; ++style)
+        for (int color = 0; color < 5; ++color) {
+            controls[2].value = style;
+            style_action(&event);
+            controls[3].value = color / 4.0f;
+            color_action(&event);
+            for (int x = 0; x <= 20; x++) {
+                for (int y = 0; y <= 20; y++) {
+                    set(&controls[0], x / 20.0f);
+                    set(&controls[1], y / 20.0f);
+                    size_action(&event);
+                    opacity_action(&event);
+                    Settings s = current();
+                    assert(s.style == style && s.color == color);
+                    assert(s.size == 50 + 10 * x && s.opacity == 5 * y);
+                    int previous = writeCount;
+                    commit_action(&event);
+                    assert(saved == values && writeCount <= previous + 1);
+                    display_opened(owner);
+                    assert(fabsf(controls[0].value - x / 20.0f) < 1e-6f);
+                    assert(fabsf(controls[1].value - y / 20.0f) < 1e-6f);
+                    commit_action(&event);
+                    assert(writeCount <= previous + 1);
+                }
+            }
+            assert(controls[2].value == style && controls[3].value == color / 4.0f);
         }
-    }
+    int oldChoice = values;
+    controls[2].value = .5f;
+    controls[3].value = .05f;
+    style_action(&event);
+    color_action(&event);
+    assert(oldChoice == values);
+    restore_action(&event);
+    assert(controls[2].value == 0 && controls[3].value == 0);
     // Match UIProgressBar accumulation, rather than exact rational inputs.
     float v = 0;
     for (int step = 0; step <= 20; step++, v += .05f) {
@@ -105,7 +133,7 @@ int main(void) {
         set(&controls[1], v);
         assert(current().size == 50 + step * 10 && current().opacity == step * 5);
     }
-    values = pack((Settings){140, 65});
+    values = pack((Settings){140, 65, 0, 0});
     display_opened(owner);
     int before = values;
     set(&controls[0], NAN);
@@ -114,7 +142,7 @@ int main(void) {
     set(&controls[1], -0.5f);
     assert(values == before);
     controls[0].value = 0;
-    size_changed((void *)&before);
+    on_change((void *)&before, 0);
     assert(values == before);
     controls[1].value = 1.1f;
     opacity_action(&event);
@@ -125,7 +153,7 @@ int main(void) {
     assert(values == before);
     display_opened(owner);
     assert(!ready);
-    size_changed(owner);
+    on_change(owner, 0);
     assert(values == before);
     available = 1;
     display_opened(owner);
@@ -141,6 +169,7 @@ int main(void) {
     opacity_action(&event);
     commit_action(&event);
     assert(saved == pack(stock_settings()));
-    puts("PASS: production callback model, 441 pairs, reentrant initialization, bounds, failed "
+    puts("PASS: production callback model, 4410 combinations, reentrant initialization, bounds, "
+         "failed "
          "widget lookup, foreign event, commit, reopen and default reset");
 }

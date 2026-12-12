@@ -1,61 +1,31 @@
-"""Attach an additional HUD event. Keep both shipped action lists unchanged."""
+"""Extend only the built-in dot's timeline. Preserve stock events and frames."""
 
-import re
-import struct
+from struct import pack_into
 
 from hud_edit import locate
+from live import before_retail, code
+from vector import Movie, arms, ref
 
 
 def event(data):
-    first, last, frame = locate(data)
-    root = 0x50000000
-    ptr = lambda n: struct.pack("<I", root + n)
-
-    def only(pattern, search):
-        found = [
-            m.start()
-            for m in re.finditer(re.escape(pattern), search)
-            if m.start() % 4 == 0
-        ]
-        if len(found) != 1:
-            raise ValueError(("unexpected FUI reference count", found))
-        return found[0]
-
-    frame_ref = only(ptr(frame - 2), data[:0x70000])
-    records = frame_ref - 16
-    assert struct.unpack_from("<6I", data, records)[::3] == (1, 2)
-    assert (
-        data[records + 8 : records + 12]
-        == data[records + 20 : records + 24]
-        == bytes(4)
-    )
-    owner = only(ptr(records), data[:0x70000])
-    assert struct.unpack_from("<I", data, owner + 4)[0] == 2
-    from live import code
-
-    bytecode = code()
-    bloblen = 48 + len(bytecode)
-    limit = 0x6C000 if frame == 0x28002 else 0x6F000
-    pointers = {
-        v - root
-        for (v,) in struct.iter_unpack("<I", data[:limit])
-        if root <= v < root + limit
-    }
-    start = next(
-        (
-            i
-            for m in re.finditer(b"\xcd{900,}", data[:limit])
-            for i in range((m.start() + 15) & ~15, m.end() - bloblen + 1, 16)
-            if not any(i <= p < i + bloblen for p in pointers)
-        ),
-        None,
-    )
-    if start is None:
-        raise ValueError("No unreferenced space")
-    out = bytearray(data)
-    out[start : start + 24] = data[records : records + 24]
-    struct.pack_into("<III", out, start + 24, 2, root + start + 48, 0)
-    out[start + 48 : start + bloblen] = bytecode
-    struct.pack_into("<II", out, owner, root + start, 3)
-    assert out[frame - 2 : frame + 32] == data[frame - 2 : frame + 32]
-    return bytes(out), (start, start + bloblen, owner)
+    _, _, frame = locate(data)
+    if frame == 0x28002 and len(data) == 0x86C000:
+        m = Movie(data, 0x6B5B0, 0x6C000, 0xCD, 513, 357)
+    elif len(data) == 0x870000:
+        m = Movie(data, 0x6F000, 0x70000, 0, 513, 357)
+    else:
+        raise ValueError("Unsupported HUD layout")
+    clip = m.symbol(186, 2)
+    source = m.pointer(clip + 12)
+    if m.word(clip + 16) != 2 or [
+        m.word(m.pointer(source + i) + 24) for i in (4, 12)
+    ] != [183, 185]:
+        raise ValueError("Reticle frames changed")
+    action = code()
+    at = m.place(action)
+    owner = m.attach(frame - 2, at, m.place(before_retail()))
+    cross = m.vector(arms)
+    frames = data[source : source + 16] + m.stopped(m.pointer(source + 12), m.count)
+    pack_into("<IH", m.data, clip + 12, ref(m.place(frames)), 3)
+    m.extend([cross], 1)
+    return bytes(m.data), (at, at + len(action), owner)

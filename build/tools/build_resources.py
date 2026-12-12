@@ -23,14 +23,15 @@ if destdir.exists() or destdir.is_symlink():
 src = args.strings.resolve(strict=True)
 reader = args.local_reader.resolve(strict=True)
 plugin = args.plugin.read_bytes()
-from lab import FILES
+home = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(home.parent))
+from installer import NATIVE, STOCK
 
-if hashlib.sha256(plugin).hexdigest() != FILES["ReticleSettings.red"][1]:
+if hashlib.sha256(plugin).hexdigest() != NATIVE["ReticleSettings.red"]:
     raise ValueError("Unsupported plug-in build")
 scratch = tempfile.TemporaryDirectory(dir=destdir.parent)
 stage_dir = Path(scratch.name) / "stage"
 stage_dir.mkdir(mode=0o700)
-home = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(home / "src"))
 import labels
 import menu
@@ -40,11 +41,9 @@ import zstandard
 
 stock = args.content
 data = bytearray(stock.read_bytes())
-key, offset, size, _, _ = stage.TARGETS["content.rpf"][1][0]
-if stage.digest(data) != stage.TARGETS["content.rpf"][0]:
+offset, size = 205384, 6252  # Verified options.sc.xml frame in build 16471194.
+if stage.digest(data) != STOCK["game/content.rpf"]:
     raise ValueError("Unsupported content archive")
-if stage.digest(src.read_bytes()) != stage.TARGETS["strings_d11generic.rpf"][0]:
-    raise ValueError("Unsupported strings archive")
 original = zstandard.ZstdDecompressor().decompress(data[offset : offset + size])
 xml = menu.patch(original)
 data[offset : offset + size] = stage.exact_frame(xml, size)
@@ -53,8 +52,7 @@ from archive import Rpf, crypt, use_magic_rdr
 
 use_magic_rdr(reader)
 
-assert stage.digest(src.read_bytes()) == stage.TARGETS["strings_d11generic.rpf"][0]
-r = Rpf(src)
+r = Rpf(src, expected=STOCK["game/strings_d11generic.rpf"])
 edits = []
 for name in ("strings/global_win32.strtbl", "strings/interface_win32.strtbl"):
     i, o, n, f, g = r.entries[name]
@@ -109,8 +107,8 @@ print(
     "Re-opened both archives; all other string members identical. Preserved every old language record and verified each new key in both PC tables."
 )
 (stage_dir / "ReticleSettings.red").write_bytes(plugin)
-for rel, (_, h) in FILES.items():
-    if stage.digest((stage_dir / Path(rel).name).read_bytes()) != h:
+for rel in ("game/content.rpf", "game/strings_d11generic.rpf", "ReticleSettings.red"):
+    if stage.digest((stage_dir / Path(rel).name).read_bytes()) != NATIVE[rel]:
         raise ValueError("Final stage mismatch: " + rel)
 if destdir.exists() or destdir.is_symlink():
     raise FileExistsError("Output became occupied")

@@ -3,23 +3,7 @@
 import hashlib
 import struct
 
-import labels
-import menu
 import zstandard as zstd
-
-TARGETS = {
-    "content.rpf": (
-        "6a01b88d2b1eb1dc589ccf9676b3e3a90e9799315cfe69a9b001dfc6fea8432b",
-        [("content/ui/pausemenu/options.sc.xml", 205384, 6252, 0, menu.patch)],
-    ),
-    "strings_d11generic.rpf": (
-        "a79e4daf5a84e0da61816180f36e1329ddebdd209a6e5aeddf304cb39eb62815",
-        [
-            ("strings/global-en.wst", 27774976, 246941, 12, labels.patch),
-            ("strings/interface-en.wst", 51449856, 55507, 12, labels.patch),
-        ],
-    ),
-}
 
 
 def digest(data):

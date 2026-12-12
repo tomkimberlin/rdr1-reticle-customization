@@ -23,8 +23,10 @@ static DWORD GetLastError(void) { return (DWORD)errno; }
 #define FILE_ATTRIBUTE_NORMAL 0
 #define MOVEFILE_REPLACE_EXISTING 1
 #define MOVEFILE_WRITE_THROUGH 2
-static const char *config = "settings.ini";
-static char tempConfig[] = "settings.tmp0";
+#define ERROR_FILE_NOT_FOUND ENOENT
+static const char *legacyConfig = "settings.ini";
+static const char *config = "aiming.ini";
+static char tempConfig[] = "aiming.tmp0";
 static HANDLE CreateFileW(const char *name, int access, int share, void *sa, int creation,
                           int flags, void *templateFile) {
     (void)share;
@@ -63,13 +65,13 @@ static int MoveFileExW(const char *a, const char *b, int flags) {
 static void DeleteFileW(const char *p) { unlink(p); }
 #include "../src/prefs.h"
 int main(int argc, char **argv) {
-    if (argc != 4)
+    if (argc != 6)
         return 2;
-    Settings s = {atoi(argv[2]), atoi(argv[3])};
+    Settings s = {atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5])};
     if (!valid_settings(s))
         return 2;
     if (!strcmp(argv[1], "save"))
         return save_settings(s) ? 0 : 1;
     Settings actual = read_settings();
-    return actual.size == s.size && actual.opacity == s.opacity ? 0 : 1;
+    return pack(actual) == pack(s) ? 0 : 1;
 }

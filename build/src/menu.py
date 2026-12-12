@@ -1,14 +1,20 @@
-"""Edit the two native Display controls in the owned PC options resource."""
+"""Edit the native Display controls in the owned PC options resource."""
 
 import re
 from xml.etree import ElementTree as ET
 
 SIZE = "DisplayOption_ReticleSize"
 OPACITY = "DisplayOption_ReticleOpacity"
+STYLE = "DisplayOption_ReticleStyle"
+COLOR = "DisplayOption_ReticleColor"
 LABELS = {
+    STYLE: "Reticle Style",
+    COLOR: "Reticle Color",
+    "ReticleSection": "Aiming Reticle",
+    "ReticleHudSection": "HUD",
     SIZE: "Reticle Size",
     OPACITY: "Reticle Opacity",
-    "ReticleConfirmText": "Restore reticle size and opacity to 100%?",
+    "ReticleConfirmText": "Restore all aiming reticle settings?",
 }
 STRIP = "ReticleDisplay_Prompts"
 
@@ -21,10 +27,15 @@ def before(text, token, addition):
 
 def patch(source):
     text = source.decode("utf-8")
-    rows = []
-    for identifier, action in (
-        (SIZE, "ReticleSizeChanged"),
-        (OPACITY, "ReticleOpacityChanged"),
+    rows = [
+        '<UIList horizontal="true" scrollable="false" allowInput="false">'
+        '<UIHeader text="ReticleSection"></UIHeader><UIOption></UIOption></UIList>'
+    ]
+    for identifier, action, increment in (
+        (STYLE, "ReticleStyleChanged", "1.0"),
+        (COLOR, "ReticleColorChanged", "0.25"),
+        (SIZE, "ReticleSizeChanged", "0.05"),
+        (OPACITY, "ReticleOpacityChanged", "0.05"),
     ):
         rows.append(f'''<UIList horizontal="true" scrollable="false" allowInput="false">
 
@@ -35,19 +46,28 @@ def patch(source):
 <onunfocused expr="Exit({STRIP})"></onunfocused>
 <onunfocused expr="Enter(Options_Prompts)"></onunfocused>
 <UILabel id="{identifier}Label" text="{identifier}"></UILabel>
-<UIProgressBar id="{identifier}" maximum="1.0" minimum="0.0" increment="0.05" sendValue="true">
-<onfocused expr="OptionsLayer.{action}Focus()"></onfocused>
+<UIProgressBar id="{identifier}" maximum="1.0" minimum="0.0" increment="{increment}" sendValue="true">
+<onfocused expr="OptionsLayer.ReticleFocus()"></onfocused>
 <onunfocused expr="OptionsLayer.ReticleBlur()"></onunfocused>
 <onchanged expr="OptionsLayer.{action}()"></onchanged>
 </UIProgressBar></UIList>
 ''')
-    text = before(text, "<!-- Show Radar -->", "".join(rows))
     term = re.search(
         r'<UIScrollableList id\s*=\s*"OptionsList_Display"[^>]*>', text
     ).group()
+    # Use the 12 rows of the sectioned Graphics menu. Scrolling a 14-row
+    # sectioned menu crashes on PC. Keep the controls inside the
+    # intersection of the first and last viewport, even before PC filtering.
+    # Kill Effect sits immediately above it. Give the following HUD options
+    # their own header so they cannot look like reticle controls.
+    rows.append(rows[0].replace("ReticleSection", "ReticleHudSection"))
+    subtitles = text.index('<UILabel text="DisplayOption_Subtitles">', text.index(term))
+    end = text.rindex("<UIList ", text.index(term), subtitles)
+    text = text[:end] + "".join(rows) + text[end:]
     text = text.replace(
         term,
-        term
+        term[:-1]
+        + ' SubHeaders="true" MaxHeight="12">'
         + '<onshow expr="OptionsLayer.ReticleDisplayOpened()"></onshow>'
         + '<onhide expr="OptionsLayer.ReticleCommit()"></onhide>'
         + f'<onhide expr="Exit({STRIP})"></onhide>',

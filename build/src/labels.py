@@ -1,4 +1,4 @@
-"""Insert the two English display labels into the native RSC6 WST hash table."""
+"""Insert the English display labels into the native RSC6 WST hash table."""
 
 import struct
 from collections import defaultdict
@@ -51,10 +51,17 @@ def read(buf):
 
 
 def patch(original):
+    # Recheck the catalog after each insertion. There are several short
+    # duplicates, but no contiguous hole large enough for the whole group.
+    for key, label in LABELS.items():
+        original = insert(original, joaat(key), label.encode("utf-8"))
+    return original
+
+
+def insert(original, key, label):
     buf = bytearray(original)
     old, pointers, busy, header, slots = read(buf)
-    expected = {joaat(k): v.encode("utf-8") for k, v in LABELS.items()}
-    if old.keys() & expected.keys():
+    if key in old:
         raise ValueError("Reticle label collision")
     # Store our records inside a duplicate UTF-8 string's old space. Redirect
     # each prior reference to the identical sibling first. Exclude aliases,
@@ -65,7 +72,7 @@ def patch(original):
         end = original.index(0, p) + 1
         groups[original[p:end]].append(p)
         extents.append((p, end))
-    required = sum(20 + len(v) + 1 + 3 for v in expected.values())
+    required = 20 + len(label) + 1 + 3  # Node, data, NUL, conservative alignment.
     options = sorted(
         (len(value), value, locs)
         for value, locs in groups.items()
@@ -96,21 +103,19 @@ def patch(original):
 
     for field in pointers[start]:
         put(field, ptr(alternative))
-    pos = start
-    for k, value in expected.items():
-        node = (pos + 3) & ~3
-        data = node + 12
-        string = data + 8
-        pos = string + len(value) + 1
-        if pos > end:
-            raise ValueError("WST allocation exceeded")
-        slot = slots + 4 * (k % 101)
-        previous = struct.unpack_from("<I", buf, slot)[0]
-        put(node, k, ptr(data), previous)
-        put(data, k, ptr(string))
-        buf[string:pos] = value + b"\0"
-        put(slot, ptr(node))
-    put(header + 12, len(old) + len(expected))
-    if read(buf)[0] != old | expected or len(buf) != len(original):
+    node = (start + 3) & ~3
+    data = node + 12
+    string = data + 8
+    pos = string + len(label) + 1
+    if pos > end:
+        raise ValueError("WST allocation exceeded")
+    slot = slots + 4 * (key % 101)
+    previous = struct.unpack_from("<I", buf, slot)[0]
+    put(node, key, ptr(data), previous)
+    put(data, key, ptr(string))
+    buf[string:pos] = label + b"\0"
+    put(slot, ptr(node))
+    put(header + 12, len(old) + 1)
+    if read(buf)[0] != old | {key: label} or len(buf) != len(original):
         raise ValueError("String verification failed")
     return bytes(buf)

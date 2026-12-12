@@ -19,10 +19,10 @@ def main():
     installer.idle()
     installer.safe_game(apps, game)
     status = installer.operate("status", apps)
-    if status.startswith("native r6"):
+    if status.startswith("native preview"):
         print(status)
         return
-    if not status.startswith(("stock", "previous")):
+    if not status.startswith("stock"):
         raise ValueError("Run installer.py recover before installing again.")
     from prepare import prepare
 

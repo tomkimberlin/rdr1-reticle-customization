@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import shutil
 import struct
 import subprocess
 import sys
@@ -12,7 +11,6 @@ from pathlib import Path
 
 from installer import (
     NATIVE,
-    PREVIOUS,
     RUNTIME,
     STOCK,
     digest,
@@ -26,7 +24,10 @@ BASE = Path(__file__).resolve().parent
 
 def build_hud(original, out, reader):
     sys.path.insert(0, str(BASE / "build/hud"))
+    sys.path.insert(0, str(BASE / "build/src"))
     import zstandard
+    from stage import exact_frame
+    from preview import preview
     from event import event
     from frames import padded_hud
 
@@ -36,15 +37,31 @@ def build_hud(original, out, reader):
         from archive import Rpf, crypt, use_magic_rdr
 
         use_magic_rdr(reader)
-        r = Rpf(original)
+        r = Rpf(original, expected=STOCK["game/flash.rpf"])
         toc = bytearray(r.toc)
         edits = {}
         codec = zstandard.ZstdCompressor(level=3)
-        for key in ["flash/efigs/mp_hud.wsf", "flash/efigs/mp_hud_z.wsf"]:
+        for movie in ("mp_hud", "mp_hud_z", "list", "list_z"):
+            key = "flash/efigs/" + movie + ".wsf"
             idx, pos, size, _, _ = r.entries[key]
-            payload = event(r.extract(key))[0]
-            target = size + 98304
-            new = r.raw(key)[:12] + padded_hud(codec, payload, target - 12)
+            original_data = r.extract(key)
+            if movie.startswith("list"):
+                payload = preview(original_data)[0]
+                target = size + 8192
+                compressed = exact_frame(payload, target - 12)
+            else:
+                payload = event(original_data)[0]
+                target = size + 98304
+                compressed = padded_hud(codec, payload, target - 12)
+            check = zstandard.ZstdDecompressor().decompressobj()
+            need(
+                len(original_data) == len(payload)
+                and check.decompress(compressed) == payload
+                and check.eof
+                and not check.unused_data,
+                "Movie verification failed",
+            )
+            new = r.raw(key)[:12] + compressed
             need(len(new) == target, "Frame size mismatch")
             edits[pos] = (size, new)
         for i, (_, length, loc, flags, _) in enumerate(r.rows):
@@ -90,7 +107,10 @@ def prepare(game, reader, plugin, runtime, out):
         "Choose a new work directory outside the game",
     )
     need(digest(runtime) == RUNTIME, "Expected the original RedHook v0.8 ZIP")
-    need(digest(plugin) == NATIVE["ReticleSettings.red"], "Wrong r6 binary")
+    need(
+        digest(plugin) == NATIVE["ReticleSettings.red"],
+        "Wrong Aiming Reticle candidate binary",
+    )
     need(
         (reader / "Magic_RDR/Application/AppGlobals.cs").is_file(),
         "Choose the Magic-RDR source directory",
@@ -99,7 +119,7 @@ def prepare(game, reader, plugin, runtime, out):
         need(digest(game / n) == STOCK[n], "Wrong original archive: " + n)
     flash = "game/flash.rpf"
     existing = digest(game / flash)
-    need(existing in (STOCK[flash], PREVIOUS[flash]), "Unsupported HUD")
+    need(existing == STOCK[flash], "Unsupported HUD")
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp) / "stage"
         stage.mkdir(mode=0o700)
@@ -117,10 +137,7 @@ def prepare(game, reader, plugin, runtime, out):
             check=True,
         )
         (stage / "game/ReticleSettings.red").rename(stage / "ReticleSettings.red")
-        if existing == STOCK[flash]:
-            build_hud(game / flash, stage / flash, reader)
-        else:
-            shutil.copyfile(game / flash, stage / flash)
+        build_hud(game / flash, stage / flash, reader)
         with zipfile.ZipFile(runtime) as z:
             for name in ("winmm.dll", "RedHook.dll", "RedHook.ini"):
                 b = z.read(name)
