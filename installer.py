@@ -127,6 +127,18 @@ def manifest(apps):
         )
 
 
+def check_plugin_path(game):
+    # init_paths in src/plugin.c rejects n >= MAX_PATH - 65. Proton may
+    # map a library to a different drive, so this is a Z: path estimate.
+    module = "Z:" + str(game / "ReticleSettings.red").replace("/", "\\")
+    length = len(module.encode("utf-16-le", "surrogatepass")) // 2
+    need(
+        length < 195,
+        f"Proton plug-in path too long ({length} UTF-16 units via Z:, maximum 194). "
+        "Use a shorter Steam library path. Uninstall before moving an installed mod.",
+    )
+
+
 def safe_game(apps, game, check_exe=True):
     plain_dir(apps)
     plain_dir(game)
@@ -173,17 +185,23 @@ def verified_stage(stage):
         need(digest(stage / n) == h, "Candidate mismatch: " + n)
 
 
-def copy_verified(src, dst, wanted, mode):
+def copy_verified(src, dst, wanted, mode, record=None):
     need(digest(src) == wanted, "Source changed: " + src.name)
     created = None
     try:
         with src.open("rb") as a, dst.open("xb") as b:
             created = os.fstat(b.fileno())
+            if record:
+                record(created, wanted)
             shutil.copyfileobj(a, b, 1048576)
             os.fchmod(b.fileno(), mode)
             b.flush()
             os.fsync(b.fileno())
-        need(digest(dst) == wanted, "Copy verification failed")
+        need(
+            digest(dst) == wanted and os.path.samestat(created, dst.lstat()),
+            "Copy verification failed",
+        )
+        return created
     except BaseException:
         # A reported write failure must not prevent rollback of earlier
         # files. Only remove our own exclusively opened, still named inode.
@@ -240,8 +258,13 @@ def journal(state, game):
         j.get("kind") == STATE
         and j.get("origin") == "stock"
         and type(j.get("had_directory")) is bool
-        and j.get("location") == game.stat().st_ino,
-        "Backup belongs to another installation",
+        and type(j.get("location")) is int,
+        "Invalid backup journal",
+    )
+    need(
+        j["location"] == game.stat().st_ino,
+        "Backup belongs to another installation. If Steam moved or reinstalled "
+        "the game, preserve both folders and see INSTALL.md before proceeding.",
     )
     before = STOCK
     for n, h in before.items():
@@ -250,7 +273,103 @@ def journal(state, game):
     return j, before
 
 
-def change(src, dst, old, new, pending):
+BUILD_NAME = re.compile(r"\.rdr-build-[a-z0-9_]{8}")
+
+
+def record_copy(state, j, stage, created, wanted):
+    # Bind the exclusive scratch inode and intended digest before streaming.
+    # Remember only a setup-owned sibling name, never an arbitrary source path.
+    receipt = {"inode": created.st_ino, "sha256": wanted}
+    if (
+        stage is not None
+        and stage.parent.parent == state.parent
+        and stage.name == "stage"
+        and BUILD_NAME.fullmatch(stage.parent.name)
+    ):
+        receipt["build"] = stage.parent.name
+    ledger = state / "original.json"
+    updated = dict(j, copy=receipt)
+    with tempfile.TemporaryDirectory(dir=state) as tmp:
+        path = Path(tmp) / "journal"
+        with path.open("x") as f:
+            json.dump(updated, f, sort_keys=True)
+            f.flush()
+            os.fsync(f.fileno())
+        need(
+            digest(ledger) and json.loads(ledger.read_text()) == j,
+            "Backup journal changed",
+        )
+        os.replace(path, ledger)
+        j.update(updated)
+        sync(state)
+
+
+def check_scratch(pending, j, now, stage, identity, received):
+    # Changes commit in order. Removal and rollback walk the order backwards.
+    order = list(NATIVE)
+    count = sum(now[n] == NATIVE[n] for n in order)
+    need(
+        all(now[n] == NATIVE[n] for n in order[:count]),
+        "Unexpected installation order. Preserve the scratch file.",
+    )
+    previous = order[count - 1] if count else None
+    following = order[count] if count < len(order) else None
+    old, new = STOCK.get(previous), NATIVE.get(following)
+    # v1.1.0 recorded only the random scratch name. Legacy partial installs
+    # require an explicit, fully verified --stage for the prefix comparison.
+    receipt = j.get("copy", {})
+    if "copy" in j:
+        need(
+            isinstance(receipt, dict)
+            and type(receipt.get("inode")) is int
+            and receipt["inode"] == identity.st_ino
+            and isinstance(receipt.get("sha256"), str)
+            and receipt["sha256"] in (old, new),
+            "Scratch identity or operation mismatch. Preserve it for inspection.",
+        )
+        if receipt["sha256"] == old:
+            new = None
+        else:
+            old = None
+    if received in (old, new):
+        return
+
+    def matches(src, expected):
+        size = identity.st_size
+        if size >= src.stat().st_size or (not size and not receipt):
+            return False
+        h = hashlib.sha256()
+        with src.open("rb") as f:
+            while size:
+                part = f.read(min(size, 1048576))
+                need(part, "Source truncated during recovery")
+                h.update(part)
+                size -= len(part)
+        return h.hexdigest() == received and digest(src) == expected
+
+    if old and matches(pending.parent / Path(previous).name, old):
+        return
+    if new:
+        if stage is None:
+            build = receipt.get("build")
+            need(
+                isinstance(build, str) and BUILD_NAME.fullmatch(build),
+                "Cannot verify partial copy. Preserve it and supply the original "
+                "stage with --stage as described in INSTALL.md.",
+            )
+            stage = pending.parent.parent / build / "stage"
+            need(
+                stage.is_dir(),
+                "Missing interrupted build. Preserve the backup and "
+                "see INSTALL.md for --stage recovery.",
+            )
+        verified_stage(stage)
+        if matches(stage / following, new):
+            return
+    raise ValueError("Unknown scratch content. Preserve it for inspection.")
+
+
+def change(src, dst, old, new, pending, record):
     need(digest(dst) == old, "Destination changed independently: " + dst.name)
     if new is None:
         idle()
@@ -270,16 +389,20 @@ def change(src, dst, old, new, pending):
         pending.parent.stat().st_dev == dst.parent.stat().st_dev,
         "The rollback folder and game must share a filesystem",
     )
-    copy_verified(src, pending, new, mode)
+    created = copy_verified(src, pending, new, mode, record)
     try:
         need(digest(dst) == old, "Concurrent file modification")
         idle()
         need(digest(dst) == old, "Destination changed before commit")
+        need(
+            digest(pending) == new and os.path.samestat(created, pending.lstat()),
+            "Scratch file changed before commit",
+        )
         os.replace(pending, dst)
         sync(dst.parent)
         sync(pending.parent)
     finally:
-        if digest(pending) == new:
+        if digest(pending) == new and os.path.samestat(created, pending.lstat()):
             pending.unlink()
     need(digest(dst) == new, "Destination verification failed: " + dst.name)
 
@@ -299,6 +422,8 @@ def operate(action, apps, stage=None):
         stack.callback(os.close, fd)
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         safe_game(apps, game)
+        if action == "install":
+            check_plugin_path(game)
         if action != "status":
             idle()
         now = snapshot(game)
@@ -321,21 +446,29 @@ def operate(action, apps, stage=None):
         )
         pending = state / ("pending-" + token)
         leftover = digest(pending)
+        if leftover:
+            identity = pending.lstat()
+            check_scratch(pending, j, now, stage, identity, leftover)
         if action == "status":
             if leftover:
                 return "incomplete, run recover before launching"
             if now == before:
                 return j["origin"] + " (originals retained)"
             if now == NATIVE and side.is_dir():
+                check_plugin_path(game)
                 return "native preview (backups verified)"
             return "incomplete, run recover before launching"
         if leftover:
-            need(
-                leftover in (*before.values(), *NATIVE.values()),
-                "Unknown content in the journal scratch file. Preserve it for inspection.",
-            )
             idle()
-            need(digest(pending) == leftover, "Scratch file changed during recovery")
+            need(
+                journal(state, game)[0] == j and snapshot(game) == now,
+                "Backup or installation changed during recovery",
+            )
+            need(
+                digest(pending) == leftover
+                and os.path.samestat(identity, pending.lstat()),
+                "Scratch file changed during recovery",
+            )
             pending.unlink()
             sync(state)
         installing = action == "install"
@@ -347,11 +480,14 @@ def operate(action, apps, stage=None):
         goal = NATIVE if installing else before
         order = list(NATIVE) if installing else list(reversed(NATIVE))
 
+        def record(created, wanted):
+            record_copy(state, j, stage, created, wanted)
+
         def transfer(n, old, new):
             idle()
             safe_game(apps, game, False)
             src = stage / n if new == NATIVE[n] else state / Path(n).name
-            change(src, game / n, old, new, pending)
+            change(src, game / n, old, new, pending, record)
 
         tried = []
         try:

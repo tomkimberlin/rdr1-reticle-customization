@@ -16,7 +16,12 @@ import installer as m
 
 
 def blob(s):
-    return s.encode("ascii")
+    value = s.encode("ascii")
+    return value * 512 if s.endswith(".rpf") else value
+
+
+def source(apps):
+    return apps / ".rdr-build-1a2b3c4d" / "stage"
 
 
 def sha(s):
@@ -46,6 +51,22 @@ if len(sys.argv) > 2:
         if count == index:
             os._exit(88)
 
+    if index < 0:
+        copy_bytes = m.shutil.copyfileobj
+        streams = 0
+
+        def stop_mid_copy(src, dst, limit):
+            global streams
+            if Path(dst.name).name.startswith("pending-"):
+                streams += 1
+                if streams == 2:
+                    dst.write(src.read(8192))
+                    dst.flush()
+                    os.fsync(dst.fileno())
+                    os._exit(88)
+            copy_bytes(src, dst, limit)
+
+        m.shutil.copyfileobj = stop_mid_copy
     if index == 0:
         copy = m.copy_verified
 
@@ -56,7 +77,7 @@ if len(sys.argv) > 2:
 
         m.copy_verified = interrupt
     m.change = crash
-    m.operate(act, apps, apps.parent / "stage" if act == "install" else None)
+    m.operate(act, apps, source(apps) if act == "install" else None)
     raise AssertionError("Missing interruption")
 
 
@@ -73,14 +94,23 @@ def make(p, b):
     p.write_bytes(b)
 
 
+# Count UTF-16 code units, including the two-character Proton drive prefix.
+suffix = "/ReticleSettings.red"
+ok = Path("/" + "a" * (194 - 3 - len(suffix)))
+m.check_plugin_path(ok)
+reject(lambda: m.check_plugin_path(Path(str(ok) + "b")))
+reject(lambda: m.check_plugin_path(Path(str(ok)[:-1] + "\U0001f3ae")))
+
 before = m.STOCK
-for with_preferences in (False, True):
+
+
+def exercise(with_preferences):
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp).resolve()
         apps = base / "steamapps"
         game = apps / "common" / m.TITLE
         state = apps / m.STATE
-        stage = base / "stage"
+        stage = source(apps)
         manifest = apps / "appmanifest_2668510.acf"
         doc = b'"AppState"\n{\n"appid" "2668510"\n"StateFlags" "4"\n"buildid" "16471194"\n"installdir" "Red Dead Redemption"\n}\n'
         make(manifest, doc)
@@ -119,6 +149,10 @@ for with_preferences in (False, True):
             return m.operate("recover", apps)
 
         verify()
+        alias = base / "alias"
+        alias.symlink_to(apps, target_is_directory=True)
+        reject(lambda: m.operate("install", alias, stage))
+        assert not state.exists()
         for token in (b"16471194", b"2668510", b'"4"', b"Red Dead Redemption"):
             manifest.write_bytes(doc.replace(token, b"0"))
             reject(install)
@@ -135,8 +169,8 @@ for with_preferences in (False, True):
         b.rename(g)
         for p in [
             game / "RDR.exe",
-            *map(lambda n: game / n, m.NATIVE),
-            *map(lambda n: stage / n, m.NATIVE),
+            *(game / n for n in m.NATIVE),
+            *(stage / n for n in m.NATIVE),
         ]:
             backup = p.with_name("untouched-file")
             if p.exists():
@@ -172,6 +206,13 @@ for with_preferences in (False, True):
         state.unlink()
         install()
         assert m.snapshot(game) == m.NATIVE
+        moved = game.with_name("original-install")
+        game.rename(moved)
+        m.shutil.copytree(moved, game)
+        reject(undo)
+        assert m.snapshot(game) == m.NATIVE and m.snapshot(moved) == m.NATIVE
+        game.rename(game.with_name("copy"))
+        moved.rename(game)
         for file in (
             state / "original.json",
             state / "content.rpf",
@@ -189,8 +230,8 @@ for with_preferences in (False, True):
             change = m.change
             hits = 0
 
-            def io(*args):
-                global hits
+            def io(*args, n=n, change=change):
+                nonlocal hits
                 hits += 1
                 change(*args)
                 if hits == n:
@@ -203,7 +244,7 @@ for with_preferences in (False, True):
         copies = 0
 
         def fail_copy(a, b, limit):
-            global copies
+            nonlocal copies
             copies += 1
             if copies == 3:
                 b.write(b"partial")
@@ -215,17 +256,63 @@ for with_preferences in (False, True):
         verify()
         assert not list(state.glob("pending-*"))
         for act in ["install", "uninstall"]:
-            for n in range(changed + 1):
+            for n in range(-1, changed + 1):
                 if act == "uninstall":
                     install()
                 res = subprocess.run(
-                    [sys.executable, "-B", __file__, str(kit), str(apps), act, str(n)]
+                    [sys.executable, "-B", __file__, str(kit), str(apps), act, str(n)],
+                    check=False,
                 )
                 assert res.returncode == 88, (act, n)
-                if n == 0:
+                if n <= 0:
                     assert m.operate("status", apps).startswith("incomplete")
-                    assert len(list(state.glob("pending-*"))) == 1
-                undo()
+                    (pending,) = state.glob("pending-*")
+                if n == -1:
+                    original = pending.read_bytes()
+                    assert len(original) == 8192
+                    interrupted = m.snapshot(game)
+                    # Swapped inode with identical bytes and corrupt same-inode
+                    # data must both fail before touching a single game file.
+                    keep = state / "kept"
+                    pending.rename(keep)
+                    pending.write_bytes(original)
+                    reject(undo)
+                    assert pending.read_bytes() == keep.read_bytes() == original
+                    pending.unlink()
+                    keep.rename(pending)
+                    wrong = original[:-1] + bytes([original[-1] ^ 1])
+                    pending.write_bytes(wrong)
+                    reject(undo)
+                    assert pending.read_bytes() == wrong
+                    pending.write_bytes(original)
+                    journal = state / "original.json"
+                    ledger = journal.read_bytes()
+                    info = json.loads(ledger)
+                    if act == "install":
+                        info["copy"]["build"] = "../other"
+                        journal.write_text(json.dumps(info))
+                        reject(undo)
+                        if with_preferences:
+                            # The old ledger needs a verified reference stage.
+                            del info["copy"]
+                            journal.write_text(json.dumps(info))
+                            reject(undo)
+                        else:
+                            journal.write_bytes(ledger)
+                    assert (
+                        m.snapshot(game) == interrupted
+                        and pending.read_bytes() == original
+                    )
+                    other = state / "pending-unrelated"
+                    other.write_bytes(b"leave alone")
+                    if with_preferences and act == "install":
+                        m.operate("recover", apps, stage)
+                    else:
+                        m.operate("uninstall", apps)
+                    assert other.read_bytes() == b"leave alone"
+                    other.unlink()
+                else:
+                    undo()
                 assert not list(state.glob("pending-*"))
                 assert not list(game.rglob(".reticle-stage-*"))
                 verify()
@@ -245,6 +332,10 @@ for with_preferences in (False, True):
             "existing preferences" if with_preferences else "clean",
             changed,
             "post-commit I/O faults and",
-            2 * (changed + 1),
+            2 * (changed + 2),
             "abrupt child exits. All restored. Conflicting states, locked/busy library, redirects, damaged backups, modified files, changed app, build and state all rejected.",
         )
+
+
+exercise(False)
+exercise(True)

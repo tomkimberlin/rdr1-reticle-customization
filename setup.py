@@ -18,6 +18,7 @@ def main():
     game = apps / "common" / installer.TITLE
     installer.idle()
     installer.safe_game(apps, game)
+    installer.check_plugin_path(game)
     status = installer.operate("status", apps)
     if status.startswith("native preview"):
         print(status)
