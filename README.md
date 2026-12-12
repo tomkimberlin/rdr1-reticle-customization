@@ -1,30 +1,25 @@
-# Red Dead Redemption 1 Reticle Customization
+# Reticle preview for Red Dead Redemption 1
 
-Keep the original dot or switch to a thin, open crosshair. Adjust its color, size and opacity in Red Dead Redemption’s own Display menu. The preview updates as you move each slider, so you can check visibility before loading a save.
+**Standalone browser demo.** This branch contains the drawing code and controls for an interactive example. It does not install or update a mod. There is no v1.2 game release here.
 
-[Downloads](https://github.com/tomkimberlin/rdr1-reticle-customization/releases) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall)
+## Try it offline
 
-**The bundled installer supports Linux with Proton only.** It requires single-player Steam build 16471194. Tested at 1920 × 1080 and 3840 × 2160. Native Windows is untested, and the installer cannot run there. The installer requires the original game files and builds the modified archives on your machine.
+1. On the `standalone-reticle-demo` branch, choose **Code → Download ZIP**.
+2. Extract the folder and open `index.html` in a browser with JavaScript enabled. Keep the files together.
+3. Try **Classic** to adjust thickness and gap. Switch back to **Dot** to compare the same color, size, opacity and outline.
 
-**Already using v1.1.0?** The v1.1.1 installer update keeps the same plug-in and game files. A working installation needs no reinstall. Use the [recovery guide](INSTALL.md#recover-an-interrupted-installation) if a copy stopped partway through.
+Use Tab to move between controls, arrow keys to change a selection or slider, and Space to toggle a checkbox. **Restore defaults** resets the reticle and keeps your reference view.
 
-![Title screen Display menu showing Classic in Cyan at 150% size and 100% opacity, with a live crosshair sample beside the four sliders](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.1.0/docs/aiming-reticle.png)
+## Reading the preview
 
-## Customize your reticle
+The landscape is an original vector illustration. The reticle is drawn on a transparent canvas. **4K** doubles the sample dimensions relative to **1080p**. Turn off **Enlarge** to see the sample at its base CSS size. Nearby settings can share a pixel boundary.
 
-Open **Pause → Options → Display** or the title screen’s **Settings → Display**. The Aiming Reticle group sits between Kill Effect and the HUD options. Use the usual directional controls to move and adjust. A magnified preview beside the sliders shows all four choices from the moment Display opens. The color also has a written name.
+This is an illustration of visibility and contrast. Browser zoom, screen density and in-game rendering can all affect the result. The demo has no connection to the game, reads no game files and saves no preferences.
 
-| Control | Choices | Default |
-|---|---|---|
-| Reticle Style | Dot or Classic, a thin four-arm crosshair with an open center | Dot |
-| Reticle Color | Default, Gold, Lime, Cyan or Pink | Default |
-| Reticle Size | 50% to 250% in steps of 10 | 100% |
-| Reticle Opacity | 0% to 100% in steps of 5 | 100% |
+## Source
 
-At 0% opacity the ordinary reticle is invisible. **Restore Defaults** while a reticle row is focused asks for confirmation before resetting all four controls. Back commits changes. Existing v1 settings carry forward with Dot and Default.
+- [reticle.js](reticle.js) draws the dot and four-arm crosshair.
+- [controls.js](controls.js) reads the controls and updates the sample.
+- [index.html](index.html) and [style.css](style.css) contain the landscape, layout and native browser controls.
 
-Gameplay keeps the original dot texture and uses the original reticle position and visibility for Classic. The menu uses a small vector approximation of the dot. The Classic mesh is shared between the HUD and the sample. Custom colors apply to neutral aim only, yielding to game feedback and secondary symbols. The protected-character symbol keeps its own shape, scale and opacity. There are no aiming or targeting adjustments.
-
-[Installation and rollback](INSTALL.md) · [Build and checks](BUILD.md) · [Credits](NOTICE.md)
-
-[Test results and limits](docs/candidate.md) include measurements for outline thickness, color feedback and frame times. At small sizes some screens may lose a pixel of outline.
+No build tools, external assets or server are required. This independent demo is unaffiliated with Rockstar Games or Take-Two Interactive.

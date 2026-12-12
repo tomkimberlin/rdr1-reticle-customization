@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Reticle preview · Standalone browser demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="reticle.js"></script>
+  <script defer src="controls.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">RDR1 Reticle Customization</p>
+    <h1>Reticle preview</h1>
+    <p>This standalone browser demo changes only the example below.</p>
+  </header>
+
+  <div class="workbench">
+    <section aria-label="Preview">
+      <div class="scene">
+        <svg viewBox="0 0 900 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#36668b"/>
+              <stop offset=".36" stop-color="#a8cacc"/>
+              <stop offset=".55" stop-color="#ffdb97"/>
+              <stop offset="1" stop-color="#ee916b"/>
+            </linearGradient>
+            <linearGradient id="sand" x2=".15" y2="1">
+              <stop stop-color="#e19767"/>
+              <stop offset="1" stop-color="#803c35"/>
+            </linearGradient>
+            <radialGradient id="glow">
+              <stop stop-color="#fff2ba" stop-opacity=".86"/>
+              <stop offset="1" stop-color="#ffe0ae" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <path fill="url(#sky)" d="M0 0H900V640H0Z"/>
+          <circle cx="653" cy="214" r="190" fill="url(#glow)"/>
+          <circle cx="653" cy="214" r="48" fill="#fff2c5"/>
+          <path fill="#ffebcc" opacity=".58" d="M0 163l115-8 45-14 76 9 83 2 28 9-138 1-43 6H0ZM525 187l39-8 68-1 48-9 71 17Z"/>
+          <path fill="#bd8580" d="M0 324l228-65 42 8 57 36 50 10 30 13 90 2 52-20 60-5 24-18 39 3 12 10 216-67V640H0Z"/>
+          <path fill="#9b5b55" d="M0 228l129-9 59 17 8 42 95 50 94 11 59-7 65 11 56-19 23-23 15-5 7-46 25 1 15 56 75 34 175-30V640H0Z"/>
+          <path fill="#693e48" d="M0 173l87-18 11 6 15 41 98 7 9 59 39 55 128 35 83 1 105 28 325 64v189H0Z"/>
+          <path fill="#d98358" d="M87 155l25 6 8 27 17 12 74 9 9 59 39 55 128 35-85 2-74-32-26-63-6-45-36 2-16-7-36 1Z"/>
+          <path fill="url(#sand)" d="M0 376l217-37 146 22 80 1 98-13 124 1 235-43V640H0Z"/>
+          <path fill="#f5b16d" d="M505 353q-186 33-61 48t-92 89l-95 1q238-69 147-82t101-56Z"/>
+          <path fill="#4b3540" d="M900 181l-108 6-9 21-51 1-14 90-31 11-64 55-137 42 414 23Z"/>
+          <path fill="#995046" d="M791 187l-8 21-51 1-14 90-31 11-64 55-137 42 157-25 63-58 26-10 13-88 30-4 9 40Z"/>
+          <path fill="#382c38" d="M900 353l-97 3-66 54-58 2-93 34-141 48-109 18-113-19-223-47v194h900Z"/>
+          <path fill="#211e28" d="M0 388l105 25 106 57 142 49 130 9 69 21 100-15 68-53 180-35v194H0Z"/>
+          <path d="M142 459V326m0 67q-34 0-34-24v-18m34 66q29 0 29-26v-13M764 488v-96m0 55q-21 0-21-20v-12" stroke="#211e28" stroke-width="15" stroke-linecap="round" fill="none"/>
+        </svg>
+        <canvas width="160" height="160" role="img" aria-label="Reticle sample"></canvas>
+      </div>
+      <div class="view">
+        <label>Reference
+          <select id="resolution">
+            <option value="1080">1080p</option>
+            <option value="2160">4K</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="zoom" checked> Enlarge</label>
+      </div>
+      <p class="hint">The landscape and reticle are drawn here. Reference size is illustrative and depends on browser zoom.</p>
+    </section>
+
+    <form autocomplete="off" aria-label="Reticle settings">
+      <fieldset class="segmented">
+        <legend>Style</legend>
+        <label><input type="radio" name="shape" value="dot" checked>Dot</label>
+        <label><input type="radio" name="shape" value="classic">Classic</label>
+      </fieldset>
+      <fieldset class="palette">
+        <legend>Color</legend>
+        <label><input type="radio" name="color" value="#ffffff" checked>White</label>
+        <label><input type="radio" name="color" value="#ffca42">Gold</label>
+        <label><input type="radio" name="color" value="#b4fe54">Lime</label>
+        <label><input type="radio" name="color" value="#45efff">Cyan</label>
+        <label><input type="radio" name="color" value="#ff6cad">Pink</label>
+      </fieldset>
+      <div class="slider">
+        <label for="size">Size</label><output for="size"></output>
+        <input type="range" id="size" min="50" max="250" step="10" value="100">
+      </div>
+      <div class="slider">
+        <label for="opacity">Opacity</label><output for="opacity"></output>
+        <input type="range" id="opacity" min="0" max="100" step="5" value="100">
+      </div>
+      <label><input type="checkbox" id="outline" checked> Black outline</label>
+      <fieldset id="arms" disabled>
+        <legend>Classic only</legend>
+        <label>Thickness
+          <select id="thickness">
+            <option value="1">Thin</option>
+            <option value="2" selected>Normal</option>
+            <option value="3">Bold</option>
+            <option value="4">Heavy</option>
+          </select>
+        </label>
+        <div class="slider">
+          <label for="gap">Gap</label><output for="gap"></output>
+          <input type="range" id="gap" min="0" max="100" step="10" value="20">
+        </div>
+      </fieldset>
+      <button type="reset">Restore defaults</button>
+    </form>
+  </div>
+  <noscript>Enable JavaScript to draw the reticle and adjust its settings.</noscript>
+</main>
+</body>
+</html>
