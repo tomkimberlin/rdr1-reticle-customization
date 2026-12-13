@@ -39,7 +39,9 @@ Help me install RDR1 Reticle Customization from
 https://github.com/tomkimberlin/rdr1-reticle-customization.
 Identify my OS and my own Steam install, app and build.
 Verify the latest official release and its downloads against
-the published checksums. Use its matching install guide.
+the published checksums. Follow “Install or upgrade” on that
+release page. Check prerequisites before changing anything.
+If you can’t verify them, leave any working install intact.
 Use only verified official downloads and my own local files.
 Stop on Windows, missing tools, conflicting mods, bad hashes,
 an active game or launcher, or any unsupported setup.
