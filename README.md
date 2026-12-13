@@ -1,6 +1,6 @@
-# Red Dead Redemption 1 Reticle Customization
+# RDR1 Reticle Customization
 
-Choose the original dot or an open crosshair and adjust it in the game’s own Display menu. A live preview shows the reticle against a desert ridge as soon as you reach **Reticle Style**.
+In Red Dead Redemption (RDR1), choose the original dot or an open crosshair and adjust it in the Display menu. A live preview shows the reticle against a desert ridge as soon as you reach **Reticle Style**.
 
 [Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) · [Return to v1.1.1](INSTALL.md#return-to-v111)
 
