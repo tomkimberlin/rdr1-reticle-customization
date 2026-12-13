@@ -1,6 +1,8 @@
 # RDR1 Reticle Customization
 
-In Red Dead Redemption (RDR1), choose the original dot or an open crosshair and adjust it in the Display menu. A live preview shows the reticle against a desert ridge as soon as you reach **Reticle Style**.
+Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its color, size and outline in **Settings → Display** and see the result before loading a save.
+
+[Quick start](#quick-start) · [Windows](INSTALL.md#windows) · [Ask an agent](#ask-an-agent-to-install-it) · [Uninstall](INSTALL.md#uninstall)
 
 <p align="center">
   <img src="docs/preview/dot.png" width="32%" alt="Outlined dot on the desert ridge">
@@ -14,13 +16,43 @@ In Red Dead Redemption (RDR1), choose the original dot or an open crosshair and 
 
 [Zoom in on all seven settings](docs/preview/controls.png) · [See Dot with the Classic-only rows disabled](docs/preview/dot-controls.png) · [View the first row in Display](docs/first-focus.png)
 
-[Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) · [Return to v1.1.1](INSTALL.md#return-to-v111)
+## Quick start
 
-**Linux with Proton · Single-player Steam build 16471194.** The update includes the x64 plug-in, source and local installer. Preparation needs the [v1.1.1 build tools](INSTALL.md#prepare-the-tools), an existing local reader environment and RedHook v0.8. Game files stay on your machine. Native Windows is untested and the installer requires Linux.
+**Single-player Steam edition · App 2668510 · Build 16471194**
 
-## Customize your reticle
+[Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.2.0) · [Upgrade](INSTALL.md#upgrade) · [Check installation](INSTALL.md#check-the-installation) · [Uninstall](INSTALL.md#uninstall) · [Roll back](INSTALL.md#return-to-v111)
 
-Open **Settings → Display** at the title screen or **Pause → Options → Display** in a game. Subtitles follows Kill Effect. Scroll past Show Waypoint to **Aiming Reticle**, the last section. Move up or down between rows and left or right to change a value. The sample disappears when you leave the section.
+| Platform | Where to start |
+| --- | --- |
+| Linux with Proton | [Check prerequisites and install](INSTALL.md#before-you-download). The preview was tested under Proton. [What was verified](docs/verification.md) |
+| SteamOS / Steam Deck | Use Desktop Mode. [Prepare the same files](INSTALL.md#before-you-download), then use the [no-pip guide](docs/steamos.md) if you have standard Python 3.14 without pip. |
+| Windows | [Check Windows support](INSTALL.md#windows). v1.2.0 has no native Windows installer or verified manual install. |
+
+**Check this first.** Making the menu changes requires an existing working Magic RDR reader setup. If you don’t have one, stop before removing your current mod. The download contains the plug-in and installer. It cannot supply the reader or your game files.
+
+### Ask an agent to install it
+
+Copy this into an agent with local file access. It can check compatibility and follow the same steps.
+
+```text
+Help me install RDR1 Reticle Customization from
+https://github.com/tomkimberlin/rdr1-reticle-customization.
+Identify my OS and my own Steam install, app and build.
+Verify the latest official release and its downloads against
+the published checksums. Use its matching install guide.
+Use only verified official downloads and my own local files.
+Stop on Windows, missing tools, conflicting mods, bad hashes,
+an active game or launcher, or any unsupported setup.
+Never request secrets, bypass protections or upload game files.
+Back up existing files and settings first. Leave saves and
+cloud sync alone. Ask before changing existing launch options.
+Follow the guide, verify status and backups, then tell me
+what changed, what remains untested and how to uninstall.
+```
+
+## In the game
+
+Open **Settings → Display** from the title screen or **Pause → Options → Display** in a game. Move down from Show Waypoint to **Reticle Style** to see the preview. Use left and right to adjust the highlighted setting. The preview disappears when you leave **Aiming Reticle**.
 
 | Control | Choices | Default |
 |---|---|---|
@@ -32,12 +64,15 @@ Open **Settings → Display** at the title screen or **Pause → Options → Dis
 | Thickness | Thin, Normal, Bold or Heavy for Classic | Normal |
 | Classic Gap | 0% to 100% in steps of 10 | 20% |
 
-Switch to Classic to adjust the space between the four arms. **20%** matches the original spacing. Moving left brings the arms closer together, and moving right spreads them apart without changing their length or thickness. At the minimum, the arms still leave the center open. Nearby steps can look identical at small sizes.
+With Dot, the last two rows read **Classic only**. Switch back to Classic to recover both choices. Gap changes the space between the arms without closing the center. At 1080p, try 150% size if Thin and Normal look identical.
 
-With Dot selected, Thickness and Classic Gap read **Classic only**. They stay in place so focus does not jump. Both choices return when you switch back to Classic. Heavy leaves a little extra space around the center to keep the arms separate. At 1080p and 100% size, both Thin and Normal can land on a single pixel in gameplay. Try 150% size to see the difference. The preview uses the same size percentage as the HUD.
+At 0% opacity the ordinary reticle disappears. **Back** saves changes. **Restore Defaults** on a reticle row asks before resetting all seven controls.
 
-At 0% opacity the ordinary reticle is invisible. **Restore Defaults** on a reticle row asks for confirmation before resetting all seven controls. Back commits changes. Existing preferences carry forward.
+<details>
+<summary>How the preview compares with gameplay</summary>
 
-Gameplay keeps the original outlined dot texture and uses the original reticle position and visibility for Classic. The menu uses a small vector approximation of the outlined dot. The plain dot is a vector circle in both views. The Classic mesh is shared between the HUD and the sample. Custom colors apply to neutral aim only, yielding to game feedback and secondary symbols. The protected-character symbol keeps its own shape, scale and opacity. There are no aiming or targeting adjustments.
+The preview uses the same size percentage as the HUD. The outlined dot is a vector approximation of the game texture. The plain dot and the Classic crosshair use the same shapes in both views. Game feedback takes priority over custom colors. Secondary symbols and targeting behavior stay unchanged.
+
+</details>
 
 [Build and tests](BUILD.md) · [Verification and limits](docs/verification.md) · [Credits](NOTICE.md)

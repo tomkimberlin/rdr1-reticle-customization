@@ -1,19 +1,52 @@
-# Install on Steam for Linux
+# Install RDR1 Reticle Customization v1.2.0
 
-Use the single-player Steam edition of Red Dead Redemption, app 2668510, build 16471194, on Linux with Proton. The installer does not run on native Windows. Keep a separate backup of your saves, preferences and existing launch options.
+[Linux and SteamOS](#before-you-download) · [Windows](#windows) · [Upgrade](#upgrade) · [Status](#check-the-installation) · [Uninstall](#uninstall) · [Rollback](#return-to-v111) · [Recovery](#recover-an-interrupted-installation)
+
+## Before you download
+
+This guide covers the single-player Steam edition on **Linux with Proton**. On SteamOS, switch to Desktop Mode and use Konsole.
+
+1. In Steam, open **Red Dead Redemption → Properties → Updates** and check the build ID. Only **16471194** is supported. To locate the library, choose **Installed Files → Browse**. From the game folder, go up twice to `steamapps`. Look for `appmanifest_2668510.acf`.
+2. **Check the reader first.** v1.2.0 needs the existing local [Magic RDR](https://github.com/Foxxyyy/Magic-RDR) source folder used by the v1.1.1 builder. The Windows editor executable alone won’t work. If you don't already have a working, authorized reader setup, **stop here**. There is no verified fresh reader setup in this guide. Never enter credentials or use a stranger’s modified game files.
+3. Check `python3 --version` for Python 3.11 or newer. You’ll need `unzip`, `sha256sum`, pip and venv. Standard x86-64 SteamOS with Python 3.14 has a [no-pip option](docs/steamos.md).
+4. Close the game and Rockstar Games Launcher. Back up saves, preferences and existing launch options separately. If another loader or mod changes the same files, resolve that conflict first. Keep the original installer and backups if upgrading.
+
+[What was tested](docs/verification.md) covers the Proton menu and the separate offline installation checks.
+
+## Windows
+
+**v1.2.0 has no supported native Windows installer.** You can check your Steam copy without installing anything.
+
+1. In **Steam → Library**, right-click **Red Dead Redemption** and open **Properties → Updates**. Look for build **16471194**.
+2. Choose **Installed Files → Browse**. Check for `RDR.exe` in the folder that opens. The Steam manifest two folders up is `appmanifest_2668510.acf`.
+3. Stop here. Leave the game files and Steam launch options unchanged. The Proton launch option below applies only to Linux.
+
+The build and executable matched on Windows. The x64 plug-in also needs a loader and matching menu files. The installer uses Linux file locking and process checks, so copying the plug-in alone or running setup in PowerShell won't work. Native installation, Play, the Display menu and removal remain unverified.
+
+If you already tried a manual installation, keep any backups. Identify the changed files before restoring anything.
 
 ## Prepare the tools
 
-Check these requirements **before removing an existing installation**. You need the same working owner-local reader environment as v1.1.1, the original [RedHook.v0.8.zip](https://github.com/K3rhos/RedHookSDK/releases/download/v0.8/RedHook.v0.8.zip) and a clean copy of the mod’s two v1.1.1 build helpers. The update does not include an archive reader, game files or a loader. Use only tools and game files you are authorized to use. If the reader environment is unavailable, stop here.
+**Linux and SteamOS only from here on.**
 
-1. Download [rdr1-reticle-customization-v1.2.0.zip](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) and [SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/SHA256SUMS) into an empty folder. The GitHub source archives require [compiling the plug-in](BUILD.md) first.
-2. Place the [original v1.1.1 ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.1.1/rdr1-reticle-customization-v1.1.1.zip) in that folder as well. It is used only for two unchanged project helpers. Leave your old installation, original mod folder and backups separate. Open a terminal in the download folder and run this check. It creates a new folder and stops if one already exists.
+Save these three ZIPs together in a new folder outside the game. Leave them zipped. Use the named release downloads instead of GitHub’s **Source code** links.
+
+| Download | Why you need it |
+| --- | --- |
+| [Reticle Customization v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) | The plug-in, installer and recovery tools |
+| [Reticle Customization v1.1.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.1.1/rdr1-reticle-customization-v1.1.1.zip) | Two unchanged project helpers only. You never install the older mod. |
+| [RedHook v0.8](https://github.com/K3rhos/RedHookSDK/releases/download/v0.8/RedHook.v0.8.zip) | The separate loader used by the plug-in |
+
+Open a terminal in that folder. This block verifies the three downloads, extracts only the mod and its two helpers, then checks the extracted files. It leaves the game untouched. The first hash is also in the [official checksum file](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/SHA256SUMS).
 
 ```sh
 (
 set -eu
-sha256sum -c SHA256SUMS
-printf '%s  %s\n' '81994b1eab9b156b379f1c457c500ed21bceb1bb11ba565932571b05af55430d' 'rdr1-reticle-customization-v1.1.1.zip' | sha256sum -c -
+sha256sum -c - <<'HASHES'
+8b159f705fea1cfcdd719a8ad76909d636905d27b9340551eb2c458a66232055  rdr1-reticle-customization-v1.2.0.zip
+81994b1eab9b156b379f1c457c500ed21bceb1bb11ba565932571b05af55430d  rdr1-reticle-customization-v1.1.1.zip
+0e6b2a49ee27c8ff074747e045281082881477257d071f35e88dd5812cf4674f  RedHook.v0.8.zip
+HASHES
 mkdir reticle-1.2.0
 unzip -q rdr1-reticle-customization-v1.2.0.zip -d reticle-1.2.0
 unzip -q rdr1-reticle-customization-v1.1.1.zip 'rdr1-reticle-customization/build/tools/*.py' -d reticle-1.2.0
@@ -23,45 +56,51 @@ sha256sum -c TOOLCHAIN.sha256
 )
 ```
 
-Stop if any check fails. Keep the verified folder for status, removal and recovery.
+**Stop on any error.** If the output folder already exists, keep it and use a fresh download folder. Keep the verified folder for removal and recovery. For a first install, skip to [Install](#install).
 
 ## Upgrade
 
 Close the game and Rockstar Games Launcher. **For v1.1.0 or v1.1.1**, use [the matching uninstall command](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/v1.1.1/INSTALL.md#uninstall) in the old folder. Confirm its status reads **stock**. Keep `ReticleSettings/aiming.ini` and the original backups. The four existing choices carry over. Outline defaults to On, Thickness to Normal and Classic Gap to 20%.
 
-**Upgrading from v1.0.0?** Close the game and launcher. Use the [v1.0.0 uninstall command](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/0f9f8e1fb8357245bfe0c95468cbb8e5cfdc6334/INSTALL.md#uninstall) from your old release folder first. Keep `ReticleSettings/settings.ini` and the existing Proton option if it matches step 4. The new mod reads your old size and opacity until you save a new choice in `ReticleSettings/aiming.ini`. If the old installer cannot restore stock files, stop and check its original backup.
+**Upgrading from v1.0.0?** Close the game and launcher. Use the [v1.0.0 uninstall command](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/0f9f8e1fb8357245bfe0c95468cbb8e5cfdc6334/INSTALL.md#uninstall) from your old release folder first. Keep `ReticleSettings/settings.ini` and the existing Proton option if it matches [Launch](#launch). The new mod reads your old size and opacity until you save a new choice in `ReticleSettings/aiming.ini`. If the old installer cannot restore stock files, stop and check its original backup.
 
 ## Install
 
-3. With the game and launcher closed, open a terminal inside `reticle-1.2.0/rdr1-reticle-customization`. Use Python 3.11 or newer with pip and venv. [SteamOS with Python 3.14 and no pip](docs/steamos.md) has separate instructions for this step. Adjust the default library and prerequisite paths below to point to your real local files. The Steam directory must contain `appmanifest_2668510.acf`. Leave the runtime ZIP intact.
+Stay in the folder with the three ZIPs. The commands assume Steam’s default library and an existing reader in `~/Downloads/Magic-RDR`. Edit the **APPS** and **READER** paths if yours differ. Keep the quotation marks around paths with spaces.
+
+**SteamOS without pip** — use [these steps](docs/steamos.md) instead of this block, then continue with [Launch](#launch).
+
+**Linux or SteamOS with pip** — this creates a local Python environment, installs two pinned dependencies from PyPI and runs setup. No administrator access is needed.
 
 ```sh
 (
 set -eu
 APPS="$(realpath -e "$HOME/.local/share/Steam/steamapps")"
-RUNTIME="$(realpath -e "$HOME/Downloads/RedHook.v0.8.zip")"
 READER="$(realpath -e "$HOME/Downloads/Magic-RDR")"
-sha256sum -c SHA256SUMS
-sha256sum -c TOOLCHAIN.sha256
+RUNTIME="$(realpath -e RedHook.v0.8.zip)"
+cd reticle-1.2.0/rdr1-reticle-customization
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
 .venv/bin/python setup.py "$APPS" "$RUNTIME" "$READER"
+python3 installer.py status "$APPS"
 )
 ```
 
-The installer checks the game and all seven locally prepared files. It keeps originals in `.rdr-reticle-native-2668510-aiming-preview` inside steamapps. Keep that folder for removal. Never share game files or backups. Stop if setup reports an error.
+Look for **native preview (backups verified)**. Keep the original file backups in `.rdr-reticle-native-2668510-aiming-preview` under `steamapps`. If setup stops, [check status](#check-the-installation) before trying again.
 
-4. In Steam → Red Dead Redemption → Properties → General, save any existing launch options. If the field is empty enter the following. Keep the same line if already set. Resolve any conflict with other loaders or launch options first.
+## Launch
+
+In Steam → Red Dead Redemption → Properties → General, save your existing launch options. If the field is empty, paste this line to load RedHook through Proton. Leave an identical line in place. If the field contains something else, stop and check compatibility before replacing anything.
 
 ```text
 WINEDLLOVERRIDES="winmm=n,b" %command%
 ```
 
-5. Launch normally through Steam. Open **Settings → Display** at the title screen. Move down from Show Waypoint to **Reticle Style**. The landscape and reticle should appear together unless opacity is zero. Classic Gap is farther down. If controls are unresponsive, close the game, check the launch option and [check the installation](#check-the-installation).
+Press **Play**. Open **Settings → Display** at the title screen. Move down from Show Waypoint to **Reticle Style**. The preview should show the reticle unless opacity is zero. No save is needed.
 
 ## Check the installation
 
-Run this from the extracted release folder. It checks the files and backups without changing them.
+For every command below, open a terminal inside `reticle-1.2.0/rdr1-reticle-customization` and adjust the Steam library path if needed. Status and removal need only Python. The status command checks files and backups without changing them.
 
 ```sh
 APPS="$(realpath "$HOME/.local/share/Steam/steamapps")" &&
@@ -72,7 +111,7 @@ python3 installer.py status "$APPS"
 * **stock** means the original game files are in place.
 * **incomplete** means you should [recover the original files](#recover-an-interrupted-installation) before launching.
 
-If Steam updated the game or another mod changed a tracked file, keep the backup and check the installed build. The installer refuses to overwrite unfamiliar files.
+Never share generated game files or your backups. If Steam updated the game or another mod changed a tracked file, keep the backup and check the installed build. The installer refuses to overwrite unfamiliar files.
 
 ## Uninstall
 
@@ -83,7 +122,7 @@ APPS="$(realpath "$HOME/.local/share/Steam/steamapps")" &&
 python3 installer.py uninstall "$APPS"
 ```
 
-After removal succeeds, restore your exact previous Steam launch options. Your reticle preferences and recovery folder stay in place.
+After removal succeeds, [check status](#check-the-installation) for **stock** and restore your exact previous Steam launch options. Your reticle preferences and recovery folder stay in place.
 
 ## Return to v1.1.1
 
