@@ -5,16 +5,16 @@ Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its 
 [Quick start](#quick-start) · [Windows](INSTALL.md#windows) · [Ask an agent](#ask-an-agent-to-install-it) · [Uninstall](INSTALL.md#uninstall)
 
 <p align="center">
-  <img src="docs/preview/dot.png" width="32%" alt="Outlined dot on the desert ridge">
-  <img src="docs/preview/classic.png" width="32%" alt="Classic with an open center">
-  <img src="docs/preview/gold.png" width="32%" alt="Classic in gold with a black outline">
+  <img src="docs/preview-dot.png" width="32%" alt="Outlined dot on the desert ridge">
+  <img src="docs/preview-classic.png" width="32%" alt="Classic with an open center">
+  <img src="docs/preview-gold.png" width="32%" alt="Classic in gold with a black outline">
 </p>
 
 **Dot · Classic · Gold Classic** — matching crops from the in-game preview at 120% size with Outline on.
 
-[![Aiming Reticle with Classic, Default color, 120% size, 100% opacity, Outline on, Normal thickness and 10% gap](docs/preview/controls.png)](docs/preview/controls.png)
+[![Aiming Reticle with Classic, Default color, 120% size, 100% opacity, Outline on, Normal thickness and 10% gap](docs/preview-controls.png)](docs/preview-controls.png)
 
-[Zoom in on all seven settings](docs/preview/controls.png) · [See Dot with the Classic-only rows disabled](docs/preview/dot-controls.png) · [View the first row in Display](docs/first-focus.png)
+[Zoom in on all seven settings](docs/preview-controls.png) · [See Dot with the Classic-only rows disabled](docs/preview-dot-controls.png) · [View the first row in Display](docs/first-focus.png)
 
 ## Quick start
 
