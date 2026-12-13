@@ -2,7 +2,7 @@
 
 Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its color, size and outline in **Settings → Display** and see the result before loading a save.
 
-[Quick start](#quick-start) · [Windows](INSTALL.md#windows) · [Ask an agent](#ask-an-agent-to-install-it) · [Uninstall](INSTALL.md#uninstall)
+[Quick start](#quick-start) · [Windows](windows/WINDOWS.md) · [Linux / SteamOS](INSTALL.md) · [Ask an agent](#ask-an-agent-to-install-it)
 
 <p align="center">
   <img src="docs/preview-dot.png" width="32%" alt="Outlined dot on the desert ridge">
@@ -20,36 +20,29 @@ Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its 
 
 **Single-player Steam edition · App 2668510 · Build 16471194**
 
-[Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.2.0) · [Upgrade](INSTALL.md#upgrade) · [Check installation](INSTALL.md#check-the-installation) · [Uninstall](INSTALL.md#uninstall) · [Roll back](INSTALL.md#return-to-v111)
+| Platform | Start here | Remove |
+| --- | --- | --- |
+| Windows 11 x64 | [Windows guide](windows/WINDOWS.md) · [Download v1.3.0 setup](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.0) | [Windows uninstall](windows/WINDOWS.md#uninstall) |
+| Linux with Proton | [Check prerequisites](INSTALL.md#before-you-download) · [Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.2.0) | [Proton uninstall](INSTALL.md#uninstall) |
+| SteamOS / Steam Deck | Switch to Desktop Mode. Follow the [Proton guide](INSTALL.md#before-you-download) or its [no-pip option](docs/steamos.md). | [Proton uninstall](INSTALL.md#uninstall) |
 
-| Platform | Where to start |
-| --- | --- |
-| Linux with Proton | [Check prerequisites and install](INSTALL.md#before-you-download). The preview was tested under Proton. [What was verified](docs/verification.md) |
-| SteamOS / Steam Deck | Use Desktop Mode. [Prepare the same files](INSTALL.md#before-you-download), then use the [no-pip guide](docs/steamos.md) if you have standard Python 3.14 without pip. |
-| Windows | [Check Windows support](INSTALL.md#windows). v1.2.0 has no native Windows installer or verified manual install. |
+**Windows** uses the same v1.2.0 mod. Extract the setup ZIP, leave the three downloads in the [guide](windows/WINDOWS.md#install-or-upgrade) zipped beside `windows.py`, then run `python -IB windows.py check` before installing. No Steam launch option is needed.
 
-**Check this first.** Making the menu changes requires an existing working Magic RDR reader setup. If you don’t have one, stop before removing your current mod. The download contains the plug-in and installer. It cannot supply the reader or your game files.
+**Linux and SteamOS** still require an existing working Magic RDR reader setup. Check that first and keep any working installation intact if a prerequisite is missing. [Upgrade](INSTALL.md#upgrade) · [Status](INSTALL.md#check-the-installation) · [Rollback](INSTALL.md#return-to-v111) · [Test coverage](docs/verification.md)
 
 ### Ask an agent to install it
-
-Copy this into an agent with local file access. It can check compatibility and follow the same steps.
 
 ```text
 Help me install RDR1 Reticle Customization from
 https://github.com/tomkimberlin/rdr1-reticle-customization.
-Identify my OS and my own Steam install, app and build.
-Verify the latest official release and its downloads against
-the published checksums. Follow “Install or upgrade” on that
-release page. Check prerequisites before changing anything.
-If you can’t verify them, leave any working install intact.
-Use only verified official downloads and my own local files.
-Stop on Windows, missing tools, conflicting mods, bad hashes,
-an active game or launcher, or any unsupported setup.
-Never request secrets, bypass protections or upload game files.
-Back up existing files and settings first. Leave saves and
-cloud sync alone. Ask before changing existing launch options.
-Follow the guide, verify status and backups, then tell me
-what changed, what remains untested and how to uninstall.
+Check my OS, owned Steam copy, build and idle game first.
+Follow the README's platform guide and matching official release.
+Verify checksums, prerequisites and backups before any changes.
+Preserve saves, settings, cloud sync and existing launch options.
+Stop on conflicts or missing tools. Leave a working install intact.
+Never request secrets, weaken security or upload game files.
+Run the documented checks, install only if supported, verify status
+and tell me what changed, what wasn't tested and how to uninstall.
 ```
 
 ## In the game

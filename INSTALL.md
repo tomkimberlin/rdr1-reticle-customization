@@ -1,4 +1,6 @@
-# Install RDR1 Reticle Customization v1.2.0
+# Install on Linux or SteamOS (v1.2.0)
+
+**On Windows?** Follow the [Windows setup and uninstall guide](windows/WINDOWS.md).
 
 [Linux and SteamOS](#before-you-download) · [Windows](#windows) · [Upgrade](#upgrade) · [Status](#check-the-installation) · [Uninstall](#uninstall) · [Rollback](#return-to-v111) · [Recovery](#recover-an-interrupted-installation)
 
@@ -15,15 +17,7 @@ This guide covers the single-player Steam edition on **Linux with Proton**. On S
 
 ## Windows
 
-**v1.2.0 has no supported native Windows installer.** You can check your Steam copy without installing anything.
-
-1. In **Steam → Library**, right-click **Red Dead Redemption** and open **Properties → Updates**. Look for build **16471194**.
-2. Choose **Installed Files → Browse**. Check for `RDR.exe` in the folder that opens. The Steam manifest two folders up is `appmanifest_2668510.acf`.
-3. Stop here. Leave the game files and Steam launch options unchanged. The Proton launch option below applies only to Linux.
-
-The build and executable matched on Windows. The x64 plug-in also needs a loader and matching menu files. The installer uses Linux file locking and process checks, so copying the plug-in alone or running setup in PowerShell won't work. Native installation, Play, the Display menu and removal remain unverified.
-
-If you already tried a manual installation, keep any backups. Identify the changed files before restoring anything.
+Use the [Windows v1.3.0 installer](windows/WINDOWS.md) with the original v1.2.0 mod ZIP. Skip the Proton commands and launch option below.
 
 ## Prepare the tools
 
