@@ -1,4 +1,4 @@
-# Install on Linux or SteamOS (v1.2.0)
+# Install on Linux or SteamOS (v1.3.1)
 
 **On Windows?** Follow the [Windows setup and uninstall guide](windows/WINDOWS.md).
 
@@ -6,45 +6,51 @@
 
 ## Before you download
 
+Already running the working Proton mod? No reinstall is needed. [v1.3.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1) changes only the packaging.
+
 This guide covers the single-player Steam edition on **Linux with Proton**. On SteamOS, switch to Desktop Mode and use Konsole.
 
 1. In Steam, open **Red Dead Redemption → Properties → Updates** and check the build ID. Only **16471194** is supported. To locate the library, choose **Installed Files → Browse**. From the game folder, go up twice to `steamapps`. Look for `appmanifest_2668510.acf`.
-2. **Check the reader first.** v1.2.0 needs the existing local [Magic RDR](https://github.com/Foxxyyy/Magic-RDR) source folder used by the v1.1.1 builder. The Windows editor executable alone won’t work. If you don't already have a working, authorized reader setup, **stop here**. There is no verified fresh reader setup in this guide. Never enter credentials or use a stranger’s modified game files.
+2. **Check the reader first.** v1.3.1 needs the existing local [Magic RDR](https://github.com/Foxxyyy/Magic-RDR) source folder used by the v1.1.1 builder. The Windows editor executable alone won’t work. If you don't already have a working, authorized reader setup, **stop here**. There is no verified fresh reader setup in this guide. Never enter credentials or use a stranger’s modified game files.
 3. Check `python3 --version` for Python 3.11 or newer. You’ll need `unzip`, `sha256sum`, pip and venv. Standard x86-64 SteamOS with Python 3.14 has a [no-pip option](docs/steamos.md).
 4. Close the game and Rockstar Games Launcher. Back up saves, preferences and existing launch options separately. If another loader or mod changes the same files, resolve that conflict first. Keep the original installer and backups if upgrading.
 
 [What was tested](docs/verification.md) covers the Proton menu and the separate offline installation checks.
 
+## Ask an agent
+
+> Install RDR1 Reticle Customization v1.3.1 from https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1 using the Linux / SteamOS guide. Verify my own Steam build, idle game and launcher, existing authorized reader, checksums, dependencies and backups first. Leave working installs, saves, settings and cloud sync intact. Ask before launch option changes. Stop on missing or conflicting files. Never request secrets, disable protections or share game files. Verify status and show me how to uninstall.
+
 ## Windows
 
-Use the [Windows v1.3.0 installer](windows/WINDOWS.md) with the original v1.2.0 mod ZIP. Skip the Proton commands and launch option below.
+Use the [Windows v1.3.1 installer](windows/WINDOWS.md). Its package includes the mod. Skip the Proton commands and launch option below.
 
 ## Prepare the tools
 
 **Linux and SteamOS only from here on.**
 
-Save these three ZIPs together in a new folder outside the game. Leave them zipped. Use the named release downloads instead of GitHub’s **Source code** links.
+Save [SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/SHA256SUMS) and these three ZIPs together in a new folder outside the game. Leave them zipped. Use the named release downloads instead of GitHub’s **Source code** links.
 
 | Download | Why you need it |
 | --- | --- |
-| [Reticle Customization v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) | The plug-in, installer and recovery tools |
-| [Reticle Customization v1.1.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.1.1/rdr1-reticle-customization-v1.1.1.zip) | Two unchanged project helpers only. You never install the older mod. |
+| [Reticle Customization v1.3.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-linux-steamos-v1.3.1.zip) | The plug-in, installer and recovery tools |
+| [Archived build tools](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.1.1/rdr1-reticle-customization-v1.1.1.zip) | Only two pinned Python helpers are extracted from this older ZIP. Do not run its installer. |
 | [RedHook v0.8](https://github.com/K3rhos/RedHookSDK/releases/download/v0.8/RedHook.v0.8.zip) | The separate loader used by the plug-in |
 
-Open a terminal in that folder. This block verifies the three downloads, extracts only the mod and its two helpers, then checks the extracted files. It leaves the game untouched. The first hash is also in the [official checksum file](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/SHA256SUMS).
+Open a terminal in that folder. This block verifies the three downloads, extracts only the mod and its two helpers, then checks the extracted files. It leaves the game untouched. The release checksum file lists both platform packages. Only the Linux / SteamOS entry is needed here.
 
 ```sh
 (
 set -eu
+grep -F '  rdr1-reticle-linux-steamos-v1.3.1.zip' SHA256SUMS | sha256sum -c -
 sha256sum -c - <<'HASHES'
-8b159f705fea1cfcdd719a8ad76909d636905d27b9340551eb2c458a66232055  rdr1-reticle-customization-v1.2.0.zip
 81994b1eab9b156b379f1c457c500ed21bceb1bb11ba565932571b05af55430d  rdr1-reticle-customization-v1.1.1.zip
 0e6b2a49ee27c8ff074747e045281082881477257d071f35e88dd5812cf4674f  RedHook.v0.8.zip
 HASHES
-mkdir reticle-1.2.0
-unzip -q rdr1-reticle-customization-v1.2.0.zip -d reticle-1.2.0
-unzip -q rdr1-reticle-customization-v1.1.1.zip 'rdr1-reticle-customization/build/tools/*.py' -d reticle-1.2.0
-cd reticle-1.2.0/rdr1-reticle-customization
+mkdir reticle-1.3.1
+unzip -q rdr1-reticle-linux-steamos-v1.3.1.zip -d reticle-1.3.1
+unzip -q rdr1-reticle-customization-v1.1.1.zip 'rdr1-reticle-customization/build/tools/*.py' -d reticle-1.3.1
+cd reticle-1.3.1/rdr1-reticle-customization
 sha256sum -c SHA256SUMS
 sha256sum -c TOOLCHAIN.sha256
 )
@@ -72,7 +78,7 @@ set -eu
 APPS="$(realpath -e "$HOME/.local/share/Steam/steamapps")"
 READER="$(realpath -e "$HOME/Downloads/Magic-RDR")"
 RUNTIME="$(realpath -e RedHook.v0.8.zip)"
-cd reticle-1.2.0/rdr1-reticle-customization
+cd reticle-1.3.1/rdr1-reticle-customization
 python3 -m venv .venv
 .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
 .venv/bin/python setup.py "$APPS" "$RUNTIME" "$READER"
@@ -94,7 +100,7 @@ Press **Play**. Open **Settings → Display** at the title screen. Move down fro
 
 ## Check the installation
 
-For every command below, open a terminal inside `reticle-1.2.0/rdr1-reticle-customization` and adjust the Steam library path if needed. Status and removal need only Python. The status command checks files and backups without changing them.
+For every command below, open a terminal inside `reticle-1.3.1/rdr1-reticle-customization` and adjust the Steam library path if needed. Status and removal need only Python. The status command checks files and backups without changing them.
 
 ```sh
 APPS="$(realpath "$HOME/.local/share/Steam/steamapps")" &&
@@ -155,7 +161,7 @@ Check the status again and restore your previous launch options before playing w
 
 Keep the game closed and preserve the hidden backup and build folders in steamapps. Use these tools from a clean copy of the matching installer folder. New installations record the source build folder before writing each file. Recovery checks the installation, backups, temporary file identity and contents before removing a partial copy.
 
-If an interrupted v1.2.0 installation needs its original build folder, use the steps below. For v1.1.0 or v1.1.1 use the [matching recovery guide](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/v1.1.1/INSTALL.md#recover-an-interrupted-installation). Find the exact `.rdr-build-…/stage` directory created by that installation under steamapps. It contains `game`, `ReticleSettings.red` and the loader files. Set `STAGE` to its full, real path. Do not guess if there is more than one possible folder. Check it first.
+If an interrupted v1.3.1 or v1.2.0 installation needs its original build folder, use the steps below. For v1.1.0 or v1.1.1 use the [matching recovery guide](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/v1.1.1/INSTALL.md#recover-an-interrupted-installation). Find the exact `.rdr-build-…/stage` directory created by that installation under steamapps. It contains `game`, `ReticleSettings.red` and the loader files. Set `STAGE` to its full, real path. Do not guess if there is more than one possible folder. Check it first.
 
 ```sh
 APPS="$(realpath "$HOME/.local/share/Steam/steamapps")" &&

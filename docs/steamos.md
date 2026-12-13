@@ -1,4 +1,4 @@
-# SteamOS with Python 3.14 and no pip
+# SteamOS v1.3.1 setup with Python 3.14 and no pip
 
 Use this in place of the pip block of the [install guide](../INSTALL.md) on x86-64 SteamOS with standard CPython 3.14. First [prepare the tools](../INSTALL.md#prepare-the-tools) and follow the applicable upgrade instructions. Start in the folder with all three ZIPs. Adjust the steamapps path if the game lives on another drive.
 
@@ -11,7 +11,7 @@ python3 -c 'import platform, sys, sysconfig; assert platform.machine() == "x86_6
 APPS="$(realpath "$HOME/.local/share/Steam/steamapps")"
 RUNTIME="$(realpath -e RedHook.v0.8.zip)"
 READER="$(realpath -e "$HOME/Downloads/Magic-RDR")"
-cd reticle-1.2.0/rdr1-reticle-customization
+cd reticle-1.3.1/rdr1-reticle-customization
 deps="$(mktemp -d)"
 trap 'rm -rf -- "$deps"' EXIT
 curl --fail --location --output "$deps/pycryptodome.whl" 'https://files.pythonhosted.org/packages/7f/7d/a74530a42baf534d774141062292abc6781c1ab93dc5bcabb0c8c977ab9a/pycryptodome-4.7.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl'

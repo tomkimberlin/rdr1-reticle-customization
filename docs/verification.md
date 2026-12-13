@@ -1,5 +1,14 @@
 # Verification and limits
 
+## v1.3.1 package history
+
+Both downloads use the same plug-in (SHA-256 `98f3e3e9f6f59dbb4f23837c4d441c722aa369a38f61887a188be5cd986dba95`). The packaging update adds no gameplay changes. No new game session was used to test it.
+
+- **Windows** keeps the five [v1.3.0 setup scripts](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.0) byte for byte. The installer checks the original [v1.2.0 mod ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.2.0) by name and hash. That ZIP now comes inside the Windows download. Its older instructions describe the original release.
+- **Linux / SteamOS** keeps the [v1.2.0 Proton installer and mod](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.2.0) unchanged. The guide still uses two checksum-pinned [v1.1.1 build helpers](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.1.1) and a working local reader.
+
+The tests below describe the original components. They do not establish a fresh Linux reader installation.
+
 ## Windows setup v1.3.0
 
 On Windows 11 x64, the [Windows installer](../windows/WINDOWS.md) built all seven targets from Steam build 16471194 and the three documented downloads. A repeat install left the target hashes, write times and backup journal unchanged.

@@ -2,7 +2,7 @@
 
 Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its color, size and outline in **Settings → Display** and see the result before loading a save.
 
-[Quick start](#quick-start) · [Windows](windows/WINDOWS.md) · [Linux / SteamOS](INSTALL.md) · [Ask an agent](#ask-an-agent-to-install-it)
+[Download v1.3.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1) · [Quick start](#quick-start) · [Windows](windows/WINDOWS.md) · [Linux / SteamOS](INSTALL.md) · [Ask an agent](#ask-an-agent-to-install-it)
 
 <p align="center">
   <img src="docs/preview-dot.png" width="32%" alt="Outlined dot on the desert ridge">
@@ -20,29 +20,32 @@ Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its 
 
 **Single-player Steam edition · App 2668510 · Build 16471194**
 
-| Platform | Start here | Remove |
+Choose one **[v1.3.1 download](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1)** and check it against [SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/SHA256SUMS). If the mod already works, keep it installed. This release changes packaging only.
+
+| Platform | Download | Instructions |
 | --- | --- | --- |
-| Windows 11 x64 | [Windows guide](windows/WINDOWS.md) · [Download v1.3.0 setup](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.0) | [Windows uninstall](windows/WINDOWS.md#uninstall) |
-| Linux with Proton | [Check prerequisites](INSTALL.md#before-you-download) · [Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.2.0) | [Proton uninstall](INSTALL.md#uninstall) |
-| SteamOS / Steam Deck | Switch to Desktop Mode. Follow the [Proton guide](INSTALL.md#before-you-download) or its [no-pip option](docs/steamos.md). | [Proton uninstall](INSTALL.md#uninstall) |
+| Windows 11 x64 | [Windows ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-windows-v1.3.1.zip) | [Install](windows/WINDOWS.md) · [Uninstall](windows/WINDOWS.md#uninstall) |
+| Linux with Proton | [Linux / SteamOS ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-linux-steamos-v1.3.1.zip) | [Install](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) |
+| SteamOS / Steam Deck | [Linux / SteamOS ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-linux-steamos-v1.3.1.zip) | [Desktop Mode](INSTALL.md) · [No pip](docs/steamos.md) · [Uninstall](INSTALL.md#uninstall) |
 
-**Windows** uses the same v1.2.0 mod. Extract the setup ZIP, leave the three downloads in the [guide](windows/WINDOWS.md#install-or-upgrade) zipped beside `windows.py`, then run `python -IB windows.py check` before installing. No Steam launch option is needed.
+**Windows** includes the mod ZIP. Leave it zipped beside `windows.py`, add Magic RDR and RedHook as described in the guide, then run `python -IB windows.py check`. No Steam launch option is needed.
 
-**Linux and SteamOS** still require an existing working Magic RDR reader setup. Check that first and keep any working installation intact if a prerequisite is missing. [Upgrade](INSTALL.md#upgrade) · [Status](INSTALL.md#check-the-installation) · [Rollback](INSTALL.md#return-to-v111) · [Test coverage](docs/verification.md)
+**Linux and SteamOS** require an existing working Magic RDR reader setup. Check that before changing anything. [Upgrade](INSTALL.md#upgrade) · [Status](INSTALL.md#check-the-installation) · [Rollback](INSTALL.md#return-to-v111) · [Package history and test coverage](docs/verification.md)
 
 ### Ask an agent to install it
 
 ```text
-Help me install RDR1 Reticle Customization from
-https://github.com/tomkimberlin/rdr1-reticle-customization.
-Check my OS, owned Steam copy, build and idle game first.
-Follow the README's platform guide and matching official release.
-Verify checksums, prerequisites and backups before any changes.
-Preserve saves, settings, cloud sync and existing launch options.
-Stop on conflicts or missing tools. Leave a working install intact.
+Help me install RDR1 Reticle Customization v1.3.1 from
+https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1.
+Confirm my OS, owned Steam build 16471194 and idle game and launcher.
+Use the release guide for my platform and only its named downloads.
+Verify SHA256SUMS, dependencies and backups before any changes.
+Keep a working install intact. Preserve saves and cloud sync.
+Back up settings and existing files. Ask before changing launch options.
+Stop on missing prerequisites, conflicts, blocked tools or mismatches.
 Never request secrets, weaken security or upload game files.
 Run the documented checks, install only if supported, verify status
-and tell me what changed, what wasn't tested and how to uninstall.
+and explain what changed, what remains untested and how to uninstall.
 ```
 
 ## In the game
