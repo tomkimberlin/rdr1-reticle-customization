@@ -2,11 +2,21 @@
 
 In Red Dead Redemption (RDR1), choose the original dot or an open crosshair and adjust it in the Display menu. A live preview shows the reticle against a desert ridge as soon as you reach **Reticle Style**.
 
+<p align="center">
+  <img src="docs/preview/dot.png" width="32%" alt="Outlined dot on the desert ridge">
+  <img src="docs/preview/classic.png" width="32%" alt="Classic with an open center">
+  <img src="docs/preview/gold.png" width="32%" alt="Classic in gold with a black outline">
+</p>
+
+**Dot · Classic · Gold Classic** — matching crops from the in-game preview at 120% size with Outline on.
+
+[![Aiming Reticle with Classic, Default color, 120% size, 100% opacity, Outline on, Normal thickness and 10% gap](docs/preview/controls.png)](docs/preview/controls.png)
+
+[Zoom in on all seven settings](docs/preview/controls.png) · [See Dot with the Classic-only rows disabled](docs/preview/dot-controls.png) · [View the first row in Display](docs/first-focus.png)
+
 [Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) · [Return to v1.1.1](INSTALL.md#return-to-v111)
 
 **Linux with Proton · Single-player Steam build 16471194.** The update includes the x64 plug-in, source and local installer. Preparation needs the [v1.1.1 build tools](INSTALL.md#prepare-the-tools), an existing local reader environment and RedHook v0.8. Game files stay on your machine. Native Windows is untested and the installer requires Linux.
-
-[![Display menu with Subtitles just below Kill Effect and a Classic crosshair visible on the first Aiming Reticle control](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.2.0/docs/first-focus.png)](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.2.0/docs/first-focus.png)
 
 ## Customize your reticle
 
