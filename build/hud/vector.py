@@ -1,9 +1,10 @@
 """Build small vector symbols in verified, unreferenced FUI space.
 
 Inputs are the four pinned, owner-local movies. Preserve their resource
-length, page layout, original action programs and all texture bytes.
+original virtual offsets, action programs and all texture bytes.
 """
 
+import math
 import re
 import struct
 from struct import pack, pack_into, unpack_from
@@ -15,41 +16,58 @@ def ref(offset):
     return BASE + offset
 
 
-def arms(outline):
+def arms(outline, thickness, gap=2):
     # One unit is a twentieth of a stage pixel. At 4K / 150% the old
     # eight-unit margin rasterized to two pixels at each end but only
     # one along the sides. Align the two fills to the same sample grid.
-    # The largest gameplay mark spans 34.25 stage pixels.
-    a, b, w = (36.25, 137, 19.375) if outline else (46.25, 127, 9.625)
+    # Both layers translate together. Keep the four outlined arms apart.
+    a, b = (36.25, 137) if outline else (46.25, 127)
+    # Normal is already one pixel at 1080p / 100%. Grow symmetrically
+    # from that minimum. Heavy needs extra clearance between adjacent
+    # arm outlines. Keep the outer ends fixed at every width.
+    if thickness == 2:
+        a = 47.375 if outline else 57.125
+    elif thickness == 3:
+        # Snap both caps to the narrower stroke's sample grid.
+        a, b = (39, 134.5) if outline else (48.5, 124.75)
+    w = ((9.625, 19.375), (20.625, 30.375), (34, 43.625), (4.875, 14.5))[thickness][outline]
+    shift = (gap - 2) * ((8, 2.5, 1.5, 10)[thickness] if gap < 2 else 10)
+    a += shift
+    b += shift
     for x, y, r, s in ((a, -w, b, w), (-b, -w, -a, w), (-w, a, w, b), (-w, -b, w, -a)):
         yield from ((x, y), (r, y), (x, s), (r, y), (x, s), (r, s))
 
 
 def disc(outline):
-    # Sample only. Gameplay always retains the original dot texture.
+    # The outlined gameplay dot always uses the original texture.
     r, d = (42, 30) if outline else (30, 21)
     ring = [(r, 0), (d, d), (0, r), (-d, d), (-r, 0), (-d, -d), (0, -r), (d, -d)]
     for a, b in zip(ring, ring[1:] + ring[:1]):
         yield from ((0, 0), a, b)
 
 
-def mesh(path):
+def mesh(shape, outlined, gap=2):
     result = bytearray()
-    for outline in (True, False):
-        points = list(path(outline))
-        if outline:
-            limit = max(abs(v) for xy in points for v in xy)
-            result += pack("<4I", 4, 1, 4, 0)
-        else:
-            result += pack("<4I", 5, 0, 4, 2)
+    limit = 0
+    for i, layer in enumerate((True, False) if outlined else (False,)):
+        points = list(disc(layer) if shape == 0 else arms(layer, shape - 1, gap))
+        limit = max(limit, max(abs(v) for xy in points for v in xy))
+        result += pack("<4I", 5, 0, 4, 2) if i else pack("<4I", 4, 1, 4, 0)
         result += pack("<II", 7, len(points))
         for xy in points:
             result += pack("<ff", *xy)
-    return result + bytes(4), limit
+    return result + bytes(4), math.ceil(limit)
+
+
+# Add a single 16 KiB virtual region before the unchanged physical textures.
+# Never split an object across a 4 KiB boundary.
+EXTRA = 0x18000
+LIST_EXTRA = 0x1C000
+VARIANTS = 2 + 11 * 8
 
 
 class Movie:
-    def __init__(self, data, first, end, fill, count, shapes):
+    def __init__(self, data, end, count, shapes, extra=EXTRA):
         self.data = bytearray(data)
         self.root = self.pointer(44)
         self.directory = self.pointer(self.root + 24)
@@ -64,7 +82,9 @@ class Movie:
             if BASE <= v < BASE + end
         }
         self.blocks = []
-        self.reserve(first, end, fill)
+        self.data[end:end] = bytes(extra)
+        for start in range(end, end + extra, 4096):
+            self.reserve(start, start + 4096, 0)
 
     def reserve(self, start, end, fill):
         if (
@@ -114,14 +134,23 @@ class Movie:
             raise ValueError("Unexpected character type")
         return p
 
-    def vector(self, path):
+    def variants(self, menu=False):
+        return [self.vector(i) for i in range(0 if menu else 1, VARIANTS)]
+
+    def vector(self, index):
+        outlined = index % 2 == 0
+        gap, width = divmod(index // 2 - 1, 4)
+        geometry, r = mesh(0 if index < 2 else width + 1, outlined, gap)
+        colors = (0xFF000000, 0xFFFFFFFF) if outlined else (0xFFFFFFFF,)
+        return self.shape(colors, geometry, (-r, -r, r, r))
+
+    def shape(self, colors, geometry, bounds):
         template = self.symbol(6 if self.count == 84 else 511, 1)
         shape = self.data[template : template + 48]
         fills = b"".join(
             pack("<II6fII", 0, rgb, 1, 0, 0, 1, 0, 0, 0, 0)
-            for rgb in (0xFF000000, 0xFFFFFFFF)
+            for rgb in colors
         )
-        geometry, r = mesh(path)
         pack_into(
             "<5I4i",
             shape,
@@ -130,29 +159,16 @@ class Movie:
             ref(self.place(b"\xcd" * 16)),
             ref(self.place(geometry)),
             len(geometry) // 4,
-            2,
-            -r,
-            -r,
-            r,
-            r,
+            len(colors),
+            *bounds,
         )
         return self.place(shape)
 
     def extend(self, symbols, vectors):
         new = b"".join(pack("<I", ref(p)) for p in symbols)
         end = self.directory + 4 * self.count
-        if self.count == 513:
-            # The HUD has an unused aligned word immediately after its array.
-            if (
-                len(new) != 4
-                or self.data[end : end + 4] != b"\xcd" * 4
-                or end in self.references
-            ):
-                raise ValueError("No directory space")
-            self.data[end : end + 4] = new
-        else:
-            directory = self.place(self.data[self.directory : end] + new)
-            pack_into("<I", self.data, self.root + 24, ref(directory))
+        directory = self.place(self.data[self.directory : end] + new)
+        pack_into("<I", self.data, self.root + 24, ref(directory))
         pack_into(
             "<HH",
             self.data,

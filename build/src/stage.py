@@ -12,7 +12,10 @@ def digest(data):
 
 def exact_frame(decoded, budget):
     """One standard Zstd frame with unchanged packed and unpacked lengths."""
-    codec = zstd.ZstdCompressor(level=19, write_checksum=False, write_content_size=True)
+    # The two PC list movies compress better at level 18. Leave the
+    # menu XML and all other resources on their original compressor.
+    level = 18 if len(decoded) == 610304 and budget in (68459, 71869) else 19
+    codec = zstd.ZstdCompressor(level=level, write_checksum=False, write_content_size=True)
 
     def blocks(n):
         frame = bytearray(codec.compress(decoded[: len(decoded) - n] if n else decoded))

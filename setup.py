@@ -25,6 +25,15 @@ def main():
         return
     if not status.startswith("stock"):
         raise ValueError("Run installer.py recover before installing again.")
+    # Preparation uses the unchanged, separately supplied v1.1.1 tools.
+    # Status, no-op installs, removal and recovery are independent of them.
+    directory = Path(__file__).resolve().parent
+    for name, expected in (
+        ("build/tools/archive.py", "dabafa5063043f13ff19e651dc7d6d54492071c749ac4623d39a17f24b93cbd1"),
+        ("build/tools/build_resources.py", "03dfaa266f91b72cc076bcfc7f8ff3e4d474cf08d834af7ade6c792b779111cf"),
+    ):
+        if installer.digest(directory / name) != expected:
+            raise ValueError("The v1.1.1 build tools are missing or changed. See INSTALL.md.")
     from prepare import prepare
 
     plugin = Path(__file__).resolve().with_name("ReticleSettings.red")

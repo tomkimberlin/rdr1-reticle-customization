@@ -140,7 +140,7 @@ def code():
     # Decode the same positive integer as settings.h with operations used
     # by the stock movie. No bitwise operations or multi-field publication.
     setfield("rrLast", state)
-    for name, divisor in (("rrSize", 65536), ("rrStyle", 4096), ("rrColor", 256)):
+    for name, divisor in (("rrSize", 65536), ("rrStyle", 640), ("rrColor", 128)):
         a.push(cfg, name, state, divisor)
         a.emit(0x0D, 0x18, 0x4F)
         a.push(state)
@@ -153,7 +153,9 @@ def code():
     eq("TargetType", 2, "protected")
     eq("rrStyle", 0, "dot")
     setfield("rrFrameDirty", 1)
-    a.push(3)
+    field("rrStyle")
+    a.push(2)
+    a.emit(0x47)
     a.jump("select")
     a.label("dot")
     eq("rrFrameDirty", 0, "color")

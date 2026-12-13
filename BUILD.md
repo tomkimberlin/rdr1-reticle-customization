@@ -8,7 +8,7 @@ cp out/ReticleSettings.red .
 sha256sum ReticleSettings.red
 ```
 
-Expected SHA-256 is `6322199e7505989335a80edc80e46d0a7022c73d7b929186bdb462307a8f155d`. The installer rejects a different plug-in. Requalify any modified build before updating the pinned hashes. See [installation](INSTALL.md) for local archive preparation. Skip the release checksum file when working from a Git checkout.
+Expected SHA-256 is `98f3e3e9f6f59dbb4f23837c4d441c722aa369a38f61887a188be5cd986dba95`. The installer rejects a different plug-in. Requalify any modified build before updating the pinned hashes. See [installation](INSTALL.md) for local archive preparation. A Git checkout includes the two unchanged v1.1.1 tools. Check them with `sha256sum -c TOOLCHAIN.sha256`. Export archives omit them. The ZIP’s internal SHA256SUMS applies only to the published ZIP contents.
 
 ## Local tests
 
@@ -23,7 +23,10 @@ python3 tests/prefs.py
 python3 tests/timing.py
 python3 tests/recovery.py .
 python3 tests/movies.py
+python3 tests/first_focus.py
 ```
+
+For an optional pixel check, use Pillow and run `python3 tests/first_focus.py docs/first-focus.png` in a checkout containing the [native screenshot](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.2.0/docs/first-focus.png). The exact 4K calibration is in the test.
 
 After an isolated installation, run the read-only archive check from the same checkout. It compares the candidate with all original archive members and runs the extracted HUD and list events with a small test interpreter. The game supplies its own renderer and input manager during live testing.
 
@@ -33,6 +36,8 @@ python3 tests/staged.py "${APPS:?Set the isolated steamapps directory}/.rdr-reti
 
 ## Scope
 
-The installer verifies the executable and three stock archives. It inserts two headings and four native controls, adds their labels, and extends the two list and two HUD movies. Its compatibility layer uses a build-specific command registry. The title menu needs the window thread before the gameplay script starts. A one-time dispatch notification on the verified game window's own thread starts a timer, which stops when gameplay takes over. The mod never reads the message contents. The native focus and value callbacks use the game's progress bars. Default values pass stock rendering through. A dedicated preference file uses atomic writes. Close the game before changing any plug-in files.
+The installer checks the executable and three stock archives before preparing the seven files locally. The plug-in registers seven native controls under one heading and stores choices in a dedicated preferences file. The list and HUD share Classic geometry. The original outlined dot stays in gameplay and the menu approximates it with a vector shape.
 
-No game files, archive keys, RedHook runtime, Magic RDR sources, profile data or test saves belong in a release.
+The two always-visible rows in the reticle section carry read-only copies of all seven choices and a readiness flag. The list reads those fields before drawing the first preview. The extra fields do not accept input or consume visible columns. A saved opacity of zero intentionally hides the reticle.
+
+See [verification and limits](docs/verification.md) and [rollback](INSTALL.md#return-to-v111). Keep all local game data, generated archives and third-party dependencies out of release bundles.

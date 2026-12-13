@@ -44,22 +44,28 @@ static BOOL verify_exe(void) {
 typedef void *(*Lookup)(void *, const char *);
 typedef float (*GetBarValue)(void *);
 typedef void (*SetBarValue)(void *, float);
+typedef int (*GetChoice)(void *, int);
+typedef void (*SetChoice)(void *, int, int);
 static const char *const bars[] = {"DisplayOption_ReticleSize", "DisplayOption_ReticleOpacity",
-                                   "DisplayOption_ReticleStyle", "DisplayOption_ReticleColor"};
+                                   "DisplayOption_ReticleStyle", "DisplayOption_ReticleColor",
+                                   "DisplayOption_ReticleOutline", "DisplayOption_ReticleThickness",
+                                   "DisplayOption_ReticleGap"};
 
 static void *widget(const char *name) {
     void *manager = *(void **)(image + 0x2aac8c0);
     return manager ? ((Lookup)(image + 0xef100))(manager, name) : NULL;
 }
-// Resolve each ID once per snapshot. Only return a complete set of four
-// distinct progress bars. Missing vanilla neighbors are normal during load.
+// Resolve each ID once per snapshot. Only return a complete set of seven
+// distinct native controls. Missing vanilla neighbors are normal during load.
 static int resolve_bars(void **rows) {
     void *sample = widget("DisplayOption_Brightness");
-    if (!sample || !*(void **)sample)
+    void *option = widget("DisplayOption_Subtitles");
+    if (!sample || !option || !*(void **)sample || !*(void **)option || *(void **)option == *(void **)sample)
         return 0;
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 7; ++i) {
         void *p = widget(bars[i]);
-        if (!p || p == sample || *(void **)p != *(void **)sample)
+        void *type = i >= 2 && i <= 5 ? option : sample;
+        if (!p || p == sample || p == option || *(void **)p != *(void **)type)
             return 0;
         for (int j = 0; j < i; ++j)
             if (p == rows[j])
@@ -67,13 +73,16 @@ static int resolve_bars(void **rows) {
         rows[i] = p;
     }
     // Some controls may be absent during menu construction. Still reject
-    // every live stock alias and require the native Brightness slider type.
+    // every live stock alias including the conditional console rows.
     static const char *const other[] = {"DisplayOption_Contrast", "DisplayOption_Saturation",
                                         "DisplayOption_SubtitleScale",
-                                        "DisplayOption_ObjectiveScale", "DisplayOption_HelpScale"};
+                                        "DisplayOption_ObjectiveScale", "DisplayOption_HelpScale",
+                                        "DisplayOption_MPKillEffect", "DisplayOption_Show_Radar",
+                                        "DisplayOption_Show_Route", "DisplayOption_FPS",
+                                        "DisplayOption_AntiAliasingPS4", "DisplayOption_MPBlips"};
     for (size_t i = 0; i < sizeof(other) / sizeof(*other); ++i) {
         void *stock = widget(other[i]);
-        for (int j = 0; j < 4; ++j)
+        for (int j = 0; j < 7; ++j)
             if (stock == rows[j])
                 return 0;
     }
@@ -112,15 +121,6 @@ static void label_check(const char *key, const char *expect, int index) {
     if (tracing)
         note("label-resolved", index, text && !strcmp(text, expect) ? (found ? 1 : 2) : 0);
 }
-static void focus_action(const DisplayEvent *e) {
-    if (tracing && e && matches(e->registeredLayer))
-        note("bar-focus", -1, 1);
-    opened_action(e);
-}
-static void blur(const DisplayEvent *e) {
-    if (tracing && e && matches(e->registeredLayer))
-        note("bar-focus", -1, 0);
-}
 static void bind_display(void) {
     void *layer = widget("OptionsLayer");
     if (layer == owner) {
@@ -130,6 +130,7 @@ static void bind_display(void) {
             sync_display(layer, FALSE);
         return;
     }
+    end_session();
     owner = layer;
     memset(displayed, 0, sizeof(displayed));
     ready = FALSE;
@@ -139,9 +140,11 @@ static void bind_display(void) {
     label_check(bars[1], "Reticle Opacity", 1);
     label_check(bars[2], "Reticle Style", 2);
     label_check(bars[3], "Reticle Color", 3);
+    label_check(bars[4], "Reticle Outline", 7);
+    label_check(bars[5], "Thickness", 8);
+    label_check(bars[6], "Classic Gap", 9);
     label_check("ReticleSection", "Aiming Reticle", 4);
     label_check("ReticleConfirmText", "Restore all aiming reticle settings?", 5);
-    label_check("ReticleHudSection", "HUD", 6);
     RegisterCommand add = (RegisterCommand)(image + 0xff3c0);
     add(layer, "ReticleDisplayOpened", opened_action, layer);
     add(layer, "ReticleSizeChanged", size_action, layer);
@@ -150,9 +153,24 @@ static void bind_display(void) {
     add(layer, "ReticleColorChanged", color_action, layer);
     add(layer, "ReticleRestoreDefaults", restore_action, layer);
     add(layer, "ReticleCommit", commit_action, layer);
-    add(layer, "ReticleFocus", focus_action, layer);
-    add(layer, "ReticleBlur", blur, layer);
-    display_opened(layer);
+    add(layer, "ReticleOutlineChanged", outline_action, layer);
+    add(layer, "ReticleThicknessChanged", thickness_action, layer);
+    add(layer, "ReticleGapChanged", gap_action, layer);
+    add(layer, "ReticleSizeFocused", focus_size, layer);
+    add(layer, "ReticleOpacityFocused", focus_opacity, layer);
+    add(layer, "ReticleStyleFocused", focus_style, layer);
+    add(layer, "ReticleColorFocused", focus_color, layer);
+    add(layer, "ReticleOutlineFocused", focus_outline, layer);
+    add(layer, "ReticleThicknessFocused", focus_thickness, layer);
+    add(layer, "ReticleGapFocused", focus_gap, layer);
+    add(layer, "ReticleDisplayShown", shown_action, layer);
+    add(layer, "ReticleDisplayClosed", closed_action, layer);
+    add(layer, "ReticleResetRequest", request_action, layer);
+    add(layer, "ReticleResetDialog", confirm_action, layer);
+    add(layer, "ReticleResetCancel", cancel_action, layer);
+    add(layer, "ReticleResetYes", yes_action, layer);
+    add(layer, "ReticleResetReturn", resume_action, layer);
+    sync_display(layer, TRUE);
     note("display-bound", 1, 0);
 }
 static void script(void) {
@@ -162,7 +180,7 @@ static void script(void) {
     while (InterlockedCompareExchange(&uiBusy, 0, 0))
         WaitScript(1);
     note("script-enter", 1, GetCurrentThreadId() == windowThread);
-    int previous = pack(stock_settings());
+    int previous = hud_pack(stock_settings());
     ULONGLONG refresh = 0, nextBind = 0, retry = 0;
     for (;;) {
         ULONGLONG now = GetTickCount64();
@@ -172,8 +190,8 @@ static void script(void) {
             nextBind = now + 1000;
         }
         Settings s = current();
-        int requested = pack(s);
-        if ((requested != previous || (requested != pack(stock_settings()) && now >= refresh)) &&
+        int requested = hud_pack(s);
+        if ((requested != previous || (requested != hud_pack(stock_settings()) && now >= refresh)) &&
             now >= retry && loaded("mp_HUD")) {
             if (publish_hud(s)) {
                 previous = requested;

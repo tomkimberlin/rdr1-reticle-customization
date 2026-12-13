@@ -80,8 +80,8 @@ static int init_paths(void) {
 static int publish_hud(Settings s) {
     // One exact integer is the commit. The movie never sees a mixture of
     // two choices, even if it unloads during a refresh or reset.
-    int ok = setint("mp_HUD", "Reticle.rrState", pack(s));
-    note("publish", ok, pack(s));
+    int ok = setint("mp_HUD", "Reticle.rrState", hud_pack(s));
+    note("publish", ok, hud_pack(s));
     return ok;
 }
 #include "bridge.h"

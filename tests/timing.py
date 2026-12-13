@@ -11,7 +11,7 @@ body = plugin[
     plugin.index("static int publish_hud") : plugin.index('#include "bridge.h"')
 ]
 loop = bridge[
-    bridge.index("    int previous = pack(stock_settings())") : bridge.rindex("}")
+    bridge.index("    int previous = hud_pack(stock_settings())") : bridge.rindex("}")
 ]
 harness = (
     r"""
@@ -24,7 +24,7 @@ static unsigned clock_ms, ticks, commits, binds, loads, attempts, publishes;
 static int test, published, failure, failure_at, confirmed;
 static Settings current(void) {
     if(test==0)return stock_settings();
-    if(test==1 || clock_ms<800)return (Settings){200,75,1,3};
+    if(test==1 || clock_ms<800)return (Settings){200,75,1,3,1,1,2};
     return stock_settings();
 }
 static unsigned GetTickCount64(void){return clock_ms;}
@@ -37,15 +37,15 @@ static void bind_display(void){binds++;}
 static void flush_choice(void){commits++;}
 static int setint(const char *movie,const char *key,int v) {
     assert(!strcmp(movie,"mp_HUD"));
-    assert(!strcmp(key,"Reticle.rrState") && v==pack(current()));
+    assert(!strcmp(key,"Reticle.rrState") && v==hud_pack(current()));
     assert(v>0 && v<1<<24 && (int)(float)v==v);
     attempts++;
     if(test==2 && clock_ms>=800 && !failure){
         failure=1;failure_at=clock_ms;
-        assert(published==pack((Settings){200,75,1,3}));
+        assert(published==hud_pack((Settings){200,75,1,3,1,1,2}));
         return 0;
     }
-    if(v==pack(stock_settings())){
+    if(v==hud_pack(stock_settings())){
         assert(clock_ms>=800);
         assert(test!=2 || clock_ms>=(unsigned)failure_at+250);
         assert(test!=3 || clock_ms>=2000);
@@ -65,18 +65,23 @@ static int setint(const char *movie,const char *key,int v) {
 int main(void){
     for(int size=50;size<=250;size+=10)for(int op=0;op<=100;op+=5)
         for(int style=0;style<=1;style++)for(int color=0;color<5;color++){
-            Settings s={size,op,style,color};
-            int n=pack(s);
-            assert(n==size*65536+style*4096+color*256+op && (int)(float)n==n);
-            assert(pack(unpack(n))==n);
+          for(int gap=0;gap<=10;gap++)for(int t=0;t<4;t++)for(int o=0;o<2;o++){
+            Settings s={size,op,style,color,t,o,gap};
+            int n=hud_pack(s);
+            assert(n==size*65536+((style?2+t*2+8*gap:0)+1-o)*640+color*128+op);
+            assert(n>0 && n<1<<24 && (int)(float)n==n);
+            Settings r=unpack(pack(s));
+            assert(s.size==r.size && s.opacity==r.opacity && s.style==r.style &&
+                   s.color==r.color && s.thickness==r.thickness && s.outline==r.outline && s.gap==r.gap);
+          }
         }
     for(test=0;test<4;++test) {
-        published=pack(stock_settings());
+        published=hud_pack(stock_settings());
         ticks=clock_ms=binds=commits=loads=attempts=publishes=confirmed=failure=0;
         run();assert(ticks==750 && binds==commits && binds<=60);
         if(test==0)assert(!loads && !attempts && !publishes);
-        if(test==1)assert(loads==publishes && publishes==40 && published==pack((Settings){200,75,1,3}));
-        if(test>=2)assert(publishes==2 && published==pack(stock_settings()) && confirmed==1);
+        if(test==1)assert(loads==publishes && publishes==40 && published==hud_pack((Settings){200,75,1,3,1,1,2}));
+        if(test>=2)assert(publishes==2 && published==hud_pack(stock_settings()) && confirmed==1);
         if(test==2)assert(failure && attempts==3);
     }
     puts("PASS 4 simulated minutes, no cold stock HUD writes, 40 refreshes per active minute, single atomic snapshot, reset retry on failed write and unloaded movie");

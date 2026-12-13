@@ -65,9 +65,10 @@ static int MoveFileExW(const char *a, const char *b, int flags) {
 static void DeleteFileW(const char *p) { unlink(p); }
 #include "../src/prefs.h"
 int main(int argc, char **argv) {
-    if (argc != 6)
+    if (argc != 9)
         return 2;
-    Settings s = {atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5])};
+    Settings s = {atoi(argv[2]), atoi(argv[3]), atoi(argv[4]), atoi(argv[5]),
+                  atoi(argv[6]), atoi(argv[7]), atoi(argv[8])};
     if (!valid_settings(s))
         return 2;
     if (!strcmp(argv[1], "save"))

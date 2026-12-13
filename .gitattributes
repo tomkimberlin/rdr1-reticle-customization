@@ -1,0 +1,5 @@
+# Keep demonstration images and the v1.1.1 archive tools out of export bundles.
+docs/*.png export-ignore
+build/tools export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore

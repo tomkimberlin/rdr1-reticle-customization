@@ -327,6 +327,69 @@ def exercise(with_preferences):
         assert pending.read_bytes() == b"unrelated"
         pending.unlink()
         verify()
+
+        def downgrade():
+            return m.operate("downgrade-prefs", apps)
+
+        if not with_preferences:
+            assert "No aiming.ini" in downgrade()
+        else:
+            assert "unchanged" in downgrade()
+            full = new_bytes + b"Thickness=2\nOutline=0\nGap=9\n"
+            key = hashlib.sha256(full).hexdigest()
+            backup = state / ("prefs-" + key) / "aiming.ini"
+
+            def restore():
+                return m.operate("restore-prefs", apps, backup=key)
+
+            reject(lambda: m.operate("restore-prefs", apps, backup="../unsafe"))
+            modern.write_bytes(full)
+            install()
+            reject(downgrade)
+            undo()
+            assert modern.read_bytes() == full and not backup.exists()
+            for bad in (
+                full + b"extra",
+                full[:-2],
+                full.replace(b"150", b"151"),
+                full.replace(b"Outline=0", b"Outline=2"),
+                full.replace(b"Gap=9", b"Gap=11"),
+                full[:-1] + b"\r",
+            ):
+                modern.write_bytes(bad)
+                reject(downgrade)
+                assert modern.read_bytes() == bad
+            modern.write_bytes(full)
+            with patch.object(m.os, "replace", side_effect=OSError):
+                reject(downgrade)
+            assert modern.read_bytes() == backup.read_bytes() == full
+            backup.write_bytes(b"foreign")
+            reject(downgrade)
+            assert backup.read_bytes() == b"foreign" and modern.read_bytes() == full
+            backup.write_bytes(full)
+            assert key in downgrade()
+            assert modern.read_bytes() == new_bytes and backup.read_bytes() == full
+            assert "unchanged" in downgrade()
+            edited = new_bytes.replace(b"150", b"250")
+            modern.write_bytes(edited)
+            reject(restore)
+            assert modern.read_bytes() == edited
+            modern.write_bytes(new_bytes)
+            backup.write_bytes(full + b"damage")
+            reject(restore)
+            assert modern.read_bytes() == new_bytes
+            backup.write_bytes(full)
+            with patch.object(m.os, "replace", side_effect=OSError):
+                reject(restore)
+            assert modern.read_bytes() == new_bytes
+            restore()
+            assert modern.read_bytes() == backup.read_bytes() == full
+            assert "unchanged" in restore()
+            downgrade()
+            print(
+                "PASS v1.1 conversion, exact restore, repeat, malformed, conflicting backup, changed settings and interrupted replace"
+            )
+        verify()
         print(
             "PASS",
             "existing preferences" if with_preferences else "clean",

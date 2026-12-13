@@ -26,12 +26,12 @@ with tempfile.TemporaryDirectory() as tmp:
         check=True,
     )
 
-    def run(action, x, y, fault=None, code=0, style=0, color=0):
+    def run(action, x, y, fault=None, code=0, style=0, color=0, thickness=0, outline=1, gap=2):
         env = {k: v for k, v in os.environ.items() if not k.startswith("RETICLE_TEST_")}
         if fault:
             env["RETICLE_TEST_" + fault] = "1"
         r = subprocess.run(
-            [str(exe), action, str(x), str(y), str(style), str(color)],
+            [str(exe), action, str(x), str(y), str(style), str(color), str(thickness), str(outline), str(gap)],
             cwd=root,
             env=env,
         )
@@ -53,7 +53,39 @@ with tempfile.TemporaryDirectory() as tmp:
             run("read", 150, 75, style=style, color=color)
             p.write_bytes(p.read_bytes().replace(b"\n", b"\r\n"))
             run("read", 150, 75, style=style, color=color)
+    for ending in ("", "\n", "\r\n"):
+        data = "[Reticle]\nSize=150\nOpacity=75\nStyle=1\nColor=3" + ending
+        p.write_text(data)
+        run("read", 150, 75, style=1, color=3)
+        assert p.read_bytes() == data.encode()
+    for width in range(4):
+        for outline in range(2):
+            for style in (0,1):
+                args = dict(style=style, color=3, thickness=width, outline=outline)
+                run("save", 240, 35, **args)
+                run("read", 240, 35, **args)
+                common = f"[Reticle]\nSize=240\nOpacity=35\nStyle={style}\nColor=3\n"
+                extra = f"Thickness={width}\nOutline={outline}\n" if width or not outline else ""
+                assert p.read_bytes() == (common + extra).encode()
+                p.write_bytes(p.read_bytes().replace(b"\n",b"\r\n"))
+                run("read", 240, 35, **args)
+    for gap in range(11):
+        for style in (0, 1):
+            run("save", 150, 70, style=style, color=2, gap=gap)
+            raw = p.read_bytes()
+            assert (b"Gap=" in raw) == (gap != 2)
+            run("read", 150, 70, style=style, color=2, gap=gap)
+            p.write_bytes(raw.replace(b"\n",b"\r\n"))
+            run("read", 150, 70, style=style, color=2, gap=gap)
     for tail in (
+        "Style=1\nColor=2\nGap=0",
+        "Style=1\nColor=2\nThickness=0\nOutline=0\nGap=11",
+        "Style=1\nColor=2\nThickness=0\nOutline=0\nGap=1\nGap=3",
+        "Style=1\nColor=3\nThickness=1",
+        "Style=1\nColor=3\nThickness=4\nOutline=1",
+        "Style=0\nColor=3\nThickness=0\nOutline=2",
+        "Style=1\nColor=3\nOutline=0",
+        "Style=1\nColor=3\nThickness=1\nOutline=0\nExtra=1",
         "Style=2\nColor=3",
         "Style=1",
         "Color=4",

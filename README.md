@@ -1,30 +1,33 @@
 # Red Dead Redemption 1 Reticle Customization
 
-Keep the original dot or switch to a thin, open crosshair. Adjust its color, size and opacity in Red Dead Redemption’s own Display menu. The preview updates as you move each slider, so you can check visibility before loading a save.
+Choose the original dot or an open crosshair and adjust it in the game’s own Display menu. A live preview shows the reticle against a desert ridge as soon as you reach **Reticle Style**.
 
-[Downloads](https://github.com/tomkimberlin/rdr1-reticle-customization/releases) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall)
+[Download v1.2.0](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.2.0/rdr1-reticle-customization-v1.2.0.zip) · [Install or upgrade](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) · [Return to v1.1.1](INSTALL.md#return-to-v111)
 
-**The bundled installer supports Linux with Proton only.** It requires single-player Steam build 16471194. Tested at 1920 × 1080 and 3840 × 2160. Native Windows is untested, and the installer cannot run there. The installer requires the original game files and builds the modified archives on your machine.
+**Linux with Proton · Single-player Steam build 16471194.** The update includes the x64 plug-in, source and local installer. Preparation needs the [v1.1.1 build tools](INSTALL.md#prepare-the-tools), an existing local reader environment and RedHook v0.8. Game files stay on your machine. Native Windows is untested and the installer requires Linux.
 
-**Already using v1.1.0?** The v1.1.1 installer update keeps the same plug-in and game files. A working installation needs no reinstall. Use the [recovery guide](INSTALL.md#recover-an-interrupted-installation) if a copy stopped partway through.
-
-![Title screen Display menu showing Classic in Cyan at 150% size and 100% opacity, with a live crosshair sample beside the four sliders](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.1.0/docs/aiming-reticle.png)
+[![Display menu with Subtitles just below Kill Effect and a Classic crosshair visible on the first Aiming Reticle control](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.2.0/docs/first-focus.png)](https://raw.githubusercontent.com/tomkimberlin/rdr1-reticle-customization/v1.2.0/docs/first-focus.png)
 
 ## Customize your reticle
 
-Open **Pause → Options → Display** or the title screen’s **Settings → Display**. The Aiming Reticle group sits between Kill Effect and the HUD options. Use the usual directional controls to move and adjust. A magnified preview beside the sliders shows all four choices from the moment Display opens. The color also has a written name.
+Open **Settings → Display** at the title screen or **Pause → Options → Display** in a game. Subtitles follows Kill Effect. Scroll past Show Waypoint to **Aiming Reticle**, the last section. Move up or down between rows and left or right to change a value. The sample disappears when you leave the section.
 
 | Control | Choices | Default |
 |---|---|---|
-| Reticle Style | Dot or Classic, a thin four-arm crosshair with an open center | Dot |
+| Reticle Style | Dot or Classic, a four-arm crosshair with an open center | Dot |
 | Reticle Color | Default, Gold, Lime, Cyan or Pink | Default |
 | Reticle Size | 50% to 250% in steps of 10 | 100% |
 | Reticle Opacity | 0% to 100% in steps of 5 | 100% |
+| Reticle Outline | Off or On for either style | On |
+| Thickness | Thin, Normal, Bold or Heavy for Classic | Normal |
+| Classic Gap | 0% to 100% in steps of 10 | 20% |
 
-At 0% opacity the ordinary reticle is invisible. **Restore Defaults** while a reticle row is focused asks for confirmation before resetting all four controls. Back commits changes. Existing v1 settings carry forward with Dot and Default.
+Switch to Classic to adjust the space between the four arms. **20%** matches the original spacing. Moving left brings the arms closer together, and moving right spreads them apart without changing their length or thickness. At the minimum, the arms still leave the center open. Nearby steps can look identical at small sizes.
 
-Gameplay keeps the original dot texture and uses the original reticle position and visibility for Classic. The menu uses a small vector approximation of the dot. The Classic mesh is shared between the HUD and the sample. Custom colors apply to neutral aim only, yielding to game feedback and secondary symbols. The protected-character symbol keeps its own shape, scale and opacity. There are no aiming or targeting adjustments.
+With Dot selected, Thickness and Classic Gap read **Classic only**. They stay in place so focus does not jump. Both choices return when you switch back to Classic. Heavy leaves a little extra space around the center to keep the arms separate. At 1080p and 100% size, both Thin and Normal can land on a single pixel in gameplay. Try 150% size to see the difference. The preview uses the same size percentage as the HUD.
 
-[Installation and rollback](INSTALL.md) · [Build and checks](BUILD.md) · [Credits](NOTICE.md)
+At 0% opacity the ordinary reticle is invisible. **Restore Defaults** on a reticle row asks for confirmation before resetting all seven controls. Back commits changes. Existing preferences carry forward.
 
-[Test results and limits](docs/candidate.md) include measurements for outline thickness, color feedback and frame times. At small sizes some screens may lose a pixel of outline.
+Gameplay keeps the original outlined dot texture and uses the original reticle position and visibility for Classic. The menu uses a small vector approximation of the outlined dot. The plain dot is a vector circle in both views. The Classic mesh is shared between the HUD and the sample. Custom colors apply to neutral aim only, yielding to game feedback and secondary symbols. The protected-character symbol keeps its own shape, scale and opacity. There are no aiming or targeting adjustments.
+
+[Build and tests](BUILD.md) · [Verification and limits](docs/verification.md) · [Credits](NOTICE.md)

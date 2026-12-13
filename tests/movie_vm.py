@@ -43,7 +43,7 @@ class Program:
         stack, reg, writes = [], [None] * 4, []
         pc = self.start
         pop, push = stack.pop, stack.append
-        for count in range(1500):
+        for count in range(3000):
             if pc == self.stop:
                 break
             self.counts[pc] += 1
@@ -82,8 +82,16 @@ class Program:
             elif op == 0x52:
                 fun, obj, n = pop(), pop(), pop()
                 params = [pop() for _ in range(n)]
-                if fun == "gotoAndStop":
-                    assert n == 1 and params[0] in (1, 2, 3)
+                if fun == "attachMovie":
+                    symbol, name, depth = params
+                    assert obj is scope["this"]["rrScene"] and symbol == "text_item_L"
+                    assert name not in obj and name in ("rrRead2", "rrRead3", "rrRead6")
+                    assert depth == int(name[-1])+1
+                    if not scope.get("unlinked"):
+                        obj[name] = {"slot":{}}
+                        writes.append((obj, name, obj[name]))
+                elif fun == "gotoAndStop":
+                    assert n == 1 and params[0] in range(1, 92)
                     obj["frame"] = params[0]
                     writes.append((obj, "frame", params[0]))
                 else:

@@ -28,7 +28,7 @@ static int newline(const char **cursor) {
 }
 static Settings parse_settings(const char *buf, size_t n) {
     // Caller supplies exactly n file bytes, then one explicit NUL.
-    Settings s = {0};
+    Settings s = stock_settings();
     if (n < 9 || memcmp(buf, "[Reticle]", 9) != 0)
         return stock_settings();
     const char *cursor = buf + 9;
@@ -45,6 +45,15 @@ static Settings parse_settings(const char *buf, size_t n) {
             (cursor != buf + n && !newline(&cursor)))
             return stock_settings();
     }
+    if (cursor != buf + n) {
+        if (!read_number(&cursor, "Thickness=", &s.thickness) || !newline(&cursor) ||
+            !read_number(&cursor, "Outline=", &s.outline) ||
+            (cursor != buf + n && !newline(&cursor)))
+            return stock_settings();
+    }
+    if (cursor != buf + n && (!read_number(&cursor, "Gap=", &s.gap) ||
+                              (cursor != buf + n && !newline(&cursor))))
+        return stock_settings();
     return cursor == buf + n && valid_settings(s) ? s : stock_settings();
 }
 static Settings read_settings(void) {
@@ -68,10 +77,24 @@ static int save_settings(Settings s) {
     if (!valid_settings(s))
         return 0;
     char b[96];
+    // Keep the exact v1.1 file whenever the new controls are at defaults.
     int length = snprintf(b, sizeof(b), "[Reticle]\nSize=%d\nOpacity=%d\nStyle=%d\nColor=%d\n",
                           s.size, s.opacity, s.style, s.color);
     if (length < 1 || (size_t)length >= sizeof(b))
         return 0;
+    if (s.thickness || !s.outline || s.gap != 2) {
+        int extra = snprintf(b + length, sizeof(b) - length, "Thickness=%d\nOutline=%d\n",
+                             s.thickness, s.outline);
+        if (extra < 1 || (size_t)extra >= sizeof(b) - length)
+            return 0;
+        length += extra;
+    }
+    if (s.gap != 2) {
+        int extra = snprintf(b + length, sizeof(b) - length, "Gap=%d\n", s.gap);
+        if (extra < 1 || (size_t)extra >= sizeof(b) - length)
+            return 0;
+        length += extra;
+    }
     // The save lock serializes use of tempConfig. Never follow, truncate,
     // replace or clean up someone else's file, even after an interrupted run.
     size_t last = 0;

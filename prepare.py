@@ -29,6 +29,7 @@ def build_hud(original, out, reader):
     from stage import exact_frame
     from preview import preview
     from event import event
+    from vector import EXTRA, LIST_EXTRA
     from frames import padded_hud
 
     sys.path.insert(0, str(BASE / "build/tools"))
@@ -43,8 +44,9 @@ def build_hud(original, out, reader):
         codec = zstandard.ZstdCompressor(level=3)
         for movie in ("mp_hud", "mp_hud_z", "list", "list_z"):
             key = "flash/efigs/" + movie + ".wsf"
-            idx, pos, size, _, _ = r.entries[key]
+            idx, pos, size, flags, _ = r.entries[key]
             original_data = r.extract(key)
+            extra = LIST_EXTRA if movie.startswith("list") else EXTRA
             if movie.startswith("list"):
                 payload = preview(original_data)[0]
                 target = size + 8192
@@ -55,13 +57,23 @@ def build_hud(original, out, reader):
                 compressed = padded_hud(codec, payload, target - 12)
             check = zstandard.ZstdDecompressor().decompressobj()
             need(
-                len(original_data) == len(payload)
+                len(original_data) + extra == len(payload)
                 and check.decompress(compressed) == payload
                 and check.eof
                 and not check.unused_data,
                 "Movie verification failed",
             )
-            new = r.raw(key)[:12] + compressed
+            prefix = r.raw(key)[:12]
+            # These RSC05 resources encode virtual size in units of
+            # 256 << exponent. Preserve the physical allocation and version.
+            unit = 256 << ((flags >> 11) & 15)
+            physical = 0xD000 if movie.startswith("list") else 0x800000
+            need(prefix[:4] == b"RSC\x05" and struct.unpack_from("<I", prefix, 8)[0] == flags
+                 and (flags & 0x7ff) * unit + physical == len(original_data)
+                 and extra % unit == 0, "Unsupported movie page layout")
+            updated = flags + extra // unit
+            struct.pack_into(">I", toc, 20 * idx + 12, updated)
+            new = prefix[:8] + struct.pack("<I", updated) + compressed
             need(len(new) == target, "Frame size mismatch")
             edits[pos] = (size, new)
         for i, (_, length, loc, flags, _) in enumerate(r.rows):
