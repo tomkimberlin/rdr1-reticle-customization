@@ -17,8 +17,10 @@ def exact_frame(decoded, budget):
     level = 18 if len(decoded) == 610304 and budget in (68459, 71869) else 19
     codec = zstd.ZstdCompressor(level=level, write_checksum=False, write_content_size=True)
 
+    source = memoryview(decoded)
+
     def blocks(n):
-        frame = bytearray(codec.compress(decoded[: len(decoded) - n] if n else decoded))
+        frame = bytearray(codec.compress(source[: len(source) - n]))
         pos = zstd.frame_header_size(frame)
         start = pos
         while True:
@@ -34,18 +36,19 @@ def exact_frame(decoded, budget):
     # blocks can reconcile the remaining alignment with the exact retail size.
     n = 0
     for _ in range(9):
-        body = blocks(n)
+        trial, body = n, blocks(n)
         missing = budget - (len(header) + len(body) + 3 + n)
         if missing < 0 and n == 0:
             raise ValueError("Compressed member exceeds stock budget")
         if -16 <= missing <= 96:
             break
         n = max(0, min(131072, len(decoded) - 256, n + int(missing * 0.86)))
+    last_body = body
     for end in sorted(
         range(max(0, n - 300), min(131072, len(decoded) - 256, n + 600) + 1),
         key=lambda k: abs(k - n),
     ):
-        body = blocks(end)
+        body = last_body if end == trial else blocks(end)
         free = budget - (len(header) + len(body) + 3 + end)
         if free < 0 or free % 3:
             continue

@@ -95,11 +95,12 @@ def build_hud(original, out, reader):
             f.write(header)
             f.write(crypt(bytes(toc), True))
             last = f.tell()
+            data = memoryview(r.data)
             for pos, (size, new) in sorted(edits.items()):
-                f.write(r.data[last:pos])
+                f.write(data[last:pos])
                 f.write(new)
                 last = pos + size
-            f.write(r.data[last:])
+            f.write(data[last:])
     finally:
         os.chdir(old)
 

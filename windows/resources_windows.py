@@ -9,7 +9,10 @@ def transform(work, source, output):
     from event import event
     from vector import EXTRA, LIST_EXTRA
     from frames import padded_hud
-    options = bytearray(source.read_bytes())
+    with source.open("rb") as stream:
+        options = bytearray(source.stat().st_size)
+        if stream.readinto(options) != len(options) or stream.read(1):
+            raise ValueError("Stock menu size changed")
     if stage.digest(options) != "6a01b88d2b1eb1dc589ccf9676b3e3a90e9799315cfe69a9b001dfc6fea8432b":
         raise ValueError("Unsupported stock menu")
     frame = slice(205384, 205384 + 6252)
@@ -18,6 +21,7 @@ def transform(work, source, output):
     if stage.digest(options) != "79de256f4acf8c7f0f8aa2c64b5fc60b62c38992d8e1e50459ae260a25112dfa":
         raise ValueError("Menu result mismatch")
     output.write_bytes(options)
+    del options
     print("Verified v1.2.0 content")
     changed = work / "changed"
     changed.mkdir()

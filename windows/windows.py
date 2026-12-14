@@ -38,11 +38,26 @@ def verified(stream, pin):
     return zipfile.ZipFile(io.BytesIO(data))
 
 
-def local(folder, pin):
+def download_path(folder, pin):
     path = folder / pin[0]
     core.check_links(path)
     core.need(path.is_file(), f"Missing {pin[0]} in {folder}")
-    with path.open("rb") as stream:
+    return path
+
+
+def check_download(folder, pin):
+    # Only preflight uses this stream. Extraction re-verifies an immutable
+    # in-memory copy so changes between check and install cannot slip through.
+    with download_path(folder, pin).open("rb") as stream:
+        core.need(os.fstat(stream.fileno()).st_size <= LIMIT
+                  and hashlib.file_digest(stream, "sha256").hexdigest() == pin[1],
+                  f"Wrong SHA-256 for {pin[0]}. Get the original release ZIP.")
+        with zipfile.ZipFile(stream):
+            pass
+
+
+def local(folder, pin):
+    with download_path(folder, pin).open("rb") as stream:
         return verified(stream, pin)
 
 
@@ -68,7 +83,7 @@ def dependencies(work):
 
 def editor(work, kind, source, export, destination=None):
     args = [win.powershell(), "-NoProfile", "-NonInteractive", "-File", BASE / "editor.ps1",
-            "-Editor", work / "editor", "-InputFile", source, "-Kind", kind, "-OutDir", export]
+            "-Editor", work / "editor", "-InputFile", source, "-Kind", kind, "-OutDir", export, "-TargetsOnly"]
     if destination:
         args.extend(["-Replacements", work / "changed", "-Destination", destination])
     # Inheriting a PowerShell 7 module path can hide the built-in Windows cmdlets.
@@ -131,8 +146,8 @@ def main():
     core.need(status.startswith("stock"), "Recover the original installation before continuing.")
     check_tools()
     for pin in (MOD, EDITOR, REDHOOK):
-        with local(args.downloads, pin):
-            print("Verified", pin[0])
+        check_download(args.downloads, pin)
+        print("Verified", pin[0])
     core.need(shutil.disk_usage(apps).free >= 2 * 1024**3, "Make 2 GiB available on the game drive.")
     if args.action == "check":
         print("Preflight passed. Editor operation and the in-game menu still need testing.")

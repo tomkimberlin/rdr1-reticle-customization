@@ -1,7 +1,7 @@
 param(
     [string]$Editor, [string]$InputFile, [string]$OutDir,
     [ValidateSet('flash','strings')][string]$Kind,
-    [string]$Replacements, [string]$Destination
+    [string]$Replacements, [string]$Destination, [switch]$TargetsOnly
 )
 $ErrorActionPreference = 'Stop'
 if ([IntPtr]::Size -ne 4) {throw 'Use 32-bit Windows PowerShell'}
@@ -27,31 +27,40 @@ try {
     $rpf = [Magic_RDR.RPF6]::new($incoming)
     [void][IO.Directory]::CreateDirectory($OutDir)
     $files = 0
+    $entries = 0
     $matchesFound = @{}
     $inventory = foreach ($s in $rpf.TOC.SuperEntries) {
+        $entries++
         $p = $s.GetPath([char]'/')
         $e = $s.Entry
         if ($s.IsDir) {
+            if ($TargetsOnly) {continue}
             [pscustomobject]@{path=$p; id=$e.NameOffset; count=$e.ContentEntryCount; flags=$e.Flags}
             continue
         }
         $files++
+        # Setup checks the complete source and result hashes. Only manual audits
+        # need the per-member inventory for resources outside the edited set.
+        if ($TargetsOnly -and $p -cnotin $wanted) {continue}
         $m = [IO.MemoryStream]::new()
         try {
             $rpf.TOC.ExtractFile($s, $m)
             $m.Position = 0
-            $digest = (Get-FileHash -InputStream $m -Algorithm SHA256).Hash
             if ($p -cin $wanted) {
                 $leaf = $p.Split('/')[-1]
                 if ($matchesFound.ContainsKey($leaf) -or $e.Name -cne $leaf) {throw 'Unexpected member identity'}
                 $matchesFound.Add($leaf,$s)
                 [IO.File]::WriteAllBytes((Join-Path $OutDir $leaf),$m.ToArray())
             }
+            if ($TargetsOnly) {continue}
+            $digest = (Get-FileHash -InputStream $m -Algorithm SHA256).Hash
             [pscustomobject]@{path=$p; id=$e.NameOffset; length=$m.Length; stored=$e.AsFile.SizeInArchive; type=$e.AsFile.ResourceType; flag1=$e.AsFile.FlagInfo.Flag1; flag2=$e.AsFile.FlagInfo.Flag2; sha256=$digest}
         } finally {$m.Dispose()}
     }
-    if ($files -ne $rpf.Header.FileCount -or $inventory.Count -ne $rpf.Header.EntryCount) {throw 'Incomplete directory'}
-    $inventory | Sort-Object path | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $OutDir 'inventory.json') -Encoding UTF8
+    if ($files -ne $rpf.Header.FileCount -or $entries -ne $rpf.Header.EntryCount) {throw 'Incomplete directory'}
+    if (-not $TargetsOnly) {
+        $inventory | Sort-Object path | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $OutDir 'inventory.json') -Encoding UTF8
+    }
     "$Kind $files files, $($matchesFound.Count) targets"
     if ($matchesFound.Count -ne 4) {throw 'Missing editor resources'}
     if ($Destination) {
