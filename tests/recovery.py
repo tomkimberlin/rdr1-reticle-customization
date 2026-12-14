@@ -243,6 +243,28 @@ def exercise(with_preferences):
         real_copy = m.shutil.copyfileobj
         copies = 0
 
+        # Source and destination checks must each catch corruption independently.
+        def alter_source(a, b, limit):
+            path = Path(b.name)
+            if path.name.startswith("pending-"):
+                with open(a.stream.name, "r+b") as f:
+                    f.write(b"?")
+            real_copy(a, b, limit)
+
+        def alter_scratch(a, b, limit):
+            real_copy(a, b, limit)
+            if Path(b.name).name.startswith("pending-"):
+                b.seek(0)
+                b.write(b"?")
+
+        for fault in (alter_source, alter_scratch):
+            with patch.object(m.shutil, "copyfileobj", side_effect=fault):
+                reject(install)
+            for name in m.NATIVE:
+                (source(apps) / name).write_bytes(blob("native" + name))
+            verify()
+            assert not list(state.glob("pending-*"))
+
         def fail_copy(a, b, limit):
             nonlocal copies
             copies += 1
@@ -360,7 +382,7 @@ def exercise(with_preferences):
                 reject(downgrade)
                 assert modern.read_bytes() == bad
             modern.write_bytes(full)
-            with patch.object(m.os, "replace", side_effect=OSError):
+            with patch.object(m if hasattr(m, "replace") else m.os, "replace", side_effect=OSError):
                 reject(downgrade)
             assert modern.read_bytes() == backup.read_bytes() == full
             backup.write_bytes(b"foreign")
@@ -379,7 +401,7 @@ def exercise(with_preferences):
             reject(restore)
             assert modern.read_bytes() == new_bytes
             backup.write_bytes(full)
-            with patch.object(m.os, "replace", side_effect=OSError):
+            with patch.object(m if hasattr(m, "replace") else m.os, "replace", side_effect=OSError):
                 reject(restore)
             assert modern.read_bytes() == new_bytes
             restore()

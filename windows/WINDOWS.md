@@ -1,6 +1,6 @@
-# RDR1 Reticle Customization v1.3.1 for Windows
+# RDR1 Reticle Customization v1.3.2 for Windows
 
-**Steam build 16471194 only.** This installer builds the menu on your PC from your own Red Dead Redemption files. Already have a working install? Keep it. This release only changes the packaging. You don't need a compiler or an existing reader setup.
+**Steam build 16471194 only.** This installer builds the menu on your PC from your own Red Dead Redemption files. Already have a working install? Keep it. This update changes how setup reads and verifies files. The in-game mod is unchanged. You don't need a compiler or an existing reader setup.
 
 ## Before you start
 
@@ -10,20 +10,20 @@
 
 ## Install or upgrade
 
-Download the [Windows setup ZIP and SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1) into a new folder outside the game. Open PowerShell there. Check the ZIP first.
+Download the [Windows setup ZIP and SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.2) into a new folder outside the game. Open PowerShell there. Check the ZIP first.
 
 ```powershell
-Get-FileHash .\rdr1-reticle-windows-v1.3.1.zip -Algorithm SHA256
+Get-FileHash .\rdr1-reticle-windows-v1.3.2.zip -Algorithm SHA256
 ```
 
 If it matches the release checksum, extract just the setup ZIP.
 
 ```powershell
-Expand-Archive .\rdr1-reticle-windows-v1.3.1.zip -DestinationPath .\Reticle
+Expand-Archive .\rdr1-reticle-windows-v1.3.2.zip -DestinationPath .\Reticle
 Set-Location .\Reticle
 ```
 
-The setup folder already contains `rdr1-reticle-customization-v1.2.0.zip`. **Leave it zipped and keep its name.** The unchanged Windows installer checks the original file by name and checksum. A message saying `Verified v1.2.0 content` is expected. Use this guide for Windows.
+The setup folder already contains `rdr1-reticle-customization-v1.2.0.zip`. **Leave it zipped and keep its name.** The Windows installer checks the original file by name and checksum. A message saying `Verified v1.2.0 content` is expected. Use this guide for Windows.
 
 Save just these two additional downloads beside `windows.py`. Keep their original names and **leave all three ZIPs intact**.
 
@@ -65,8 +65,10 @@ If interrupted, check `status` before launching. If it reports **incomplete**, k
 
 ## Ask an agent
 
-> Install RDR1 Reticle Customization v1.3.1 from https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1 using its Windows guide. Keep the included mod ZIP intact. Confirm my OS, owned Steam build and idle game. Verify the setup checksum and all required downloads. Preserve saves, settings, launch options and backups. Run check first. Stop on a mismatch, blocked tool, conflicting mod or missing prerequisite. Never request secrets, upload game files or weaken security. Verify status and backups and explain how to uninstall.
+> Install RDR1 Reticle Customization v1.3.2 from https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.2 using its Windows guide. Keep the included mod ZIP intact. Confirm my OS, owned Steam build and idle game. Verify the setup checksum and all required downloads. Preserve saves, settings, launch options and backups. Run check first. Stop on a mismatch, blocked tool, conflicting mod or missing prerequisite. Never request secrets, upload game files or weaken security. Verify status and backups and explain how to uninstall.
 
 ## Test scope
 
-The same five scripts and bundled mod were tested as separate downloads on Windows 11 x64 with CPython 3.12.14, PowerShell extraction and normal online Steam Play. The test covered installation from stock, a repeat install, Dot and Classic previews on first focus, all seven controls, uninstall, stock file hashes and a stock relaunch to the title. No save was loaded. The live test used a local setup ZIP and the full Python executable path. Browser download handling, Offline Mode and other builds are unverified.
+The v1.3.2 installer passed synthetic setup, repeat, removal and recovery checks. The editor test used simulated directory entries. This version has not had a fresh Windows game test.
+
+The [previous installer and plug-in](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1) were tested as separate downloads on Windows 11 x64 with CPython 3.12.14, PowerShell extraction and normal online Steam Play. The test covered installation from stock, a repeat install, Dot and Classic previews on first focus, all seven controls, uninstall, stock file hashes and a stock relaunch to the title. No save was loaded. The live test used a local setup ZIP and the full Python executable path. Browser download handling, Offline Mode and other builds are unverified.

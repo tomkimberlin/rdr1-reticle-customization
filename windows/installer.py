@@ -1,5 +1,6 @@
 """Offline Steam library installer for the native Display sliders. No network or profile access."""
 
+from concurrent.futures import ThreadPoolExecutor
 import argparse
 import contextlib
 import hashlib
@@ -70,7 +71,7 @@ def plain_dir(p):
     need(p.resolve() == p and p.is_dir(), "Expected a real directory: " + p.name)
 
 
-def digest(p):
+def file_info(p):
     check_links(p)
     need(p.resolve() == p and not p.is_symlink(), "Redirected path: " + p.name)
     if not p.exists():
@@ -80,11 +81,14 @@ def digest(p):
         stat.S_ISREG(st.st_mode) and st.st_nlink == 1,
         "Expected one regular file: " + p.name,
     )
-    h = hashlib.sha256()
+    return st
+
+
+def digest(p):
+    if file_info(p) is None:
+        return None
     with p.open("rb") as f:
-        for chunk in iter(lambda: f.read(1048576), b""):
-            h.update(chunk)
-    return h.hexdigest()
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 if sys.platform == "win32":
@@ -213,27 +217,52 @@ def safe_game(apps, game, check_exe=True):
                 )
 
 
+def digests(paths):
+    # Only batch independent reads. Never cache a result across transactions.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(zip(paths, pool.map(digest, paths.values())))
+
+
 def snapshot(game):
-    return {n: digest(game / n) for n in NATIVE}
+    return digests({n: game / n for n in NATIVE})
 
 
 def verified_stage(stage):
     need(stage is not None, "Install requires a locally prepared stage")
     plain_dir(stage)
     plain_dir(stage / "game")
+    actual = snapshot(stage)
     for n, h in NATIVE.items():
-        need(digest(stage / n) == h, "Candidate mismatch: " + n)
+        need(actual[n] == h, "Candidate mismatch: " + n)
+
+
+class HashingReader:
+    """Verify the bytes actually copied into the private scratch file."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.sha = hashlib.sha256()
+
+    def read(self, size):
+        data = self.stream.read(size)
+        self.sha.update(data)
+        return data
 
 
 def copy_verified(src, dst, wanted, mode, record=None):
-    need(digest(src) == wanted, "Source changed: " + src.name)
+    identity = file_info(src)
+    need(identity is not None, "Source missing: " + src.name)
     created = None
     try:
         with src.open("rb") as a, dst.open("xb") as b:
             created = os.fstat(b.fileno())
             if record:
                 record(created, wanted)
-            shutil.copyfileobj(a, b, 1048576)
+            opened = os.fstat(a.fileno())
+            need(os.path.samestat(identity, opened) and opened.st_nlink == 1, "Source replaced")
+            reader = HashingReader(a)
+            shutil.copyfileobj(reader, b, 262144)
+            need(reader.sha.hexdigest() == wanted, "Source changed: " + src.name)
             if sys.platform != "win32":
                 os.fchmod(b.fileno(), mode)
             b.flush()
@@ -308,9 +337,9 @@ def journal(state, game):
         "the game, preserve both folders and see INSTALL.md before proceeding.",
     )
     before = STOCK
-    for n, h in before.items():
-        if h and h != NATIVE[n]:
-            need(digest(state / Path(n).name) == h, "Damaged original: " + n)
+    originals = {n: state / Path(n).name for n, h in before.items() if h and h != NATIVE[n]}
+    for n, actual in digests(originals).items():
+        need(actual == before[n], "Damaged original: " + n)
     return j, before
 
 
@@ -630,6 +659,7 @@ def operate(action, apps, stage=None, backup=None):
             change(src, game / n, old, new, pending, record)
 
         tried = []
+        verified = None
         try:
             for n in order:
                 if now[n] == goal[n]:
@@ -638,6 +668,7 @@ def operate(action, apps, stage=None, backup=None):
                 transfer(n, now[n], goal[n])
             safe_game(apps, game)
             need(snapshot(game) == goal, "Final hash verification failed")
+            verified = goal
         except BaseException:
             if installing:
                 for n in reversed(tried):
@@ -653,7 +684,8 @@ def operate(action, apps, stage=None, backup=None):
                 and side.is_dir()
                 and not side.is_symlink()
                 and not any(side.iterdir())
-                and snapshot(game) == before
+                # No target writes since the final check on success. Recheck after any failure.
+                and (verified if verified is not None else snapshot(game)) == before
             ):
                 side.rmdir()
                 sync(game)

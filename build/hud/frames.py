@@ -4,7 +4,7 @@
 def padded_hud(codec, decoded, budget):
     # Preserve a single standard frame at a fixed packed length across libzstd versions.
     run = len(decoded) - len(decoded.rstrip(b"\xcd"))
-    prefix = decoded[:-run]
+    prefix = memoryview(decoded)[:-run]
     frame = bytearray(codec.compress(prefix))
     desc = frame[4]
     assert not desc & 4 and not desc & 3
