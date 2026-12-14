@@ -2,7 +2,7 @@
 
 Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its color, size and outline in **Settings → Display** and see the result before loading a save.
 
-[Download v1.3.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1) · [Quick start](#quick-start) · [Windows](windows/WINDOWS.md) · [Linux / SteamOS](INSTALL.md) · [Ask an agent](#ask-an-agent-to-install-it)
+[Download v1.3.2](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.2) · [Quick start](#quick-start) · [Windows](windows/WINDOWS.md) · [Linux / SteamOS](INSTALL.md) · [Ask an agent](#ask-an-agent-to-install-it)
 
 <p align="center">
   <img src="docs/preview-dot.png" width="32%" alt="Outlined dot on the desert ridge">
@@ -20,13 +20,13 @@ Choose a dot or an open crosshair in **Red Dead Redemption (RDR1)**. Change its 
 
 **Single-player Steam edition · App 2668510 · Build 16471194**
 
-Choose one **[v1.3.1 download](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1)** and check it against [SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/SHA256SUMS). If the mod already works, keep it installed. This release changes packaging only.
+Choose one **[v1.3.2 download](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.2)** and check it against [SHA256SUMS](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.2/SHA256SUMS). If the mod already works, keep it installed. This update speeds up setup and leaves the in-game mod unchanged. [What was tested](docs/verification.md)
 
 | Platform | Download | Instructions |
 | --- | --- | --- |
-| Windows 11 x64 | [Windows ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-windows-v1.3.1.zip) | [Install](windows/WINDOWS.md) · [Uninstall](windows/WINDOWS.md#uninstall) |
-| Linux with Proton | [Linux / SteamOS ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-linux-steamos-v1.3.1.zip) | [Install](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) |
-| SteamOS / Steam Deck | [Linux / SteamOS ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.1/rdr1-reticle-linux-steamos-v1.3.1.zip) | [Desktop Mode](INSTALL.md) · [No pip](docs/steamos.md) · [Uninstall](INSTALL.md#uninstall) |
+| Windows 11 x64 | [Windows ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.2/rdr1-reticle-windows-v1.3.2.zip) | [Install](windows/WINDOWS.md) · [Uninstall](windows/WINDOWS.md#uninstall) |
+| Linux with Proton | [Linux / SteamOS ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.2/rdr1-reticle-linux-steamos-v1.3.2.zip) | [Install](INSTALL.md) · [Uninstall](INSTALL.md#uninstall) |
+| SteamOS / Steam Deck | [Linux / SteamOS ZIP](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/download/v1.3.2/rdr1-reticle-linux-steamos-v1.3.2.zip) | [Desktop Mode](INSTALL.md) · [No pip](docs/steamos.md) · [Uninstall](INSTALL.md#uninstall) |
 
 **Windows** includes the mod ZIP. Leave it zipped beside `windows.py`, add Magic RDR and RedHook as described in the guide, then run `python -IB windows.py check`. No Steam launch option is needed.
 
@@ -35,8 +35,8 @@ Choose one **[v1.3.1 download](https://github.com/tomkimberlin/rdr1-reticle-cust
 ### Ask an agent to install it
 
 ```text
-Help me install RDR1 Reticle Customization v1.3.1 from
-https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1.
+Help me install RDR1 Reticle Customization v1.3.2 from
+https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.2.
 Confirm my OS, owned Steam build 16471194 and idle game and launcher.
 Use the release guide for my platform and only its named downloads.
 Verify SHA256SUMS, dependencies and backups before any changes.

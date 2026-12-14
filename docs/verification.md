@@ -1,5 +1,11 @@
 # Verification and limits
 
+## v1.3.2 installer update
+
+Both installers hash files while copying and verify the result independently. Windows setup skips the full editor inventory. The Linux builder avoids copying large unchanged sections into extra buffers. The plug-in, preview code, seven target hashes per platform and backup format match [v1.3.1](https://github.com/tomkimberlin/rdr1-reticle-customization/releases/tag/v1.3.1).
+
+[Paired benchmarks](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/v1.3.2/docs/performance.md) used synthetic files on macOS. Both installer modules passed installation, repeat, removal and recovery checks, including 72 abrupt process exits in total. The editor directory test used mock entries. This update has not had a fresh native Windows or Proton game test. The live checks below apply to earlier versions.
+
 ## v1.3.1 package history
 
 Both downloads use the same plug-in (SHA-256 `98f3e3e9f6f59dbb4f23837c4d441c722aa369a38f61887a188be5cd986dba95`). The packaging update adds no gameplay changes. No new game session was used to test it.
@@ -11,7 +17,7 @@ The tests below describe the original components. They do not establish a fresh 
 
 ## Windows setup v1.3.0
 
-On Windows 11 x64, the [Windows installer](../windows/WINDOWS.md) built all seven targets from Steam build 16471194 and the three documented downloads. A repeat install left the target hashes, write times and backup journal unchanged.
+On Windows 11 x64, the [Windows installer](https://github.com/tomkimberlin/rdr1-reticle-customization/blob/v1.3.0/windows/WINDOWS.md) built all seven targets from Steam build 16471194 and the three documented downloads. A repeat install left the target hashes, write times and backup journal unchanged.
 
 Steam Play opened Display. Moving down from Show Waypoint showed Dot at Reticle Style. Switching to Classic drew four arms before Classic Gap was in view. Moving back to Show Waypoint hid the preview, and returning to Reticle Style brought it back. All seven controls were visible after scrolling. Switching back to Dot disabled both Classic-only rows.
 
